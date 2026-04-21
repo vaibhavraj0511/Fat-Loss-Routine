@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fat Loss Tracker — Fat Loss Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── Hero stats ── */
+    .flt-hero {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1200px) { .flt-hero { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 700px)  { .flt-hero { grid-template-columns: repeat(2, 1fr); } }
+
+    .hero-stat {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 14px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-stat::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+    }
+    .hero-stat.green::before  { background: #10b981; }
+    .hero-stat.red::before    { background: #ef4444; }
+    .hero-stat.orange::before { background: #f59e0b; }
+    .hero-stat.blue::before   { background: #3b82f6; }
+    .hero-stat.cyan::before   { background: #06b6d4; }
+    .hero-stat.purple::before { background: #8b5cf6; }
+    .hero-stat.steps::before  { background: #f97316; }
+    .hero-stat-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .hero-stat-val.green  { color: #10b981; }
+    .hero-stat-val.red    { color: #ef4444; }
+    .hero-stat-val.orange { color: #f59e0b; }
+    .hero-stat-val.blue   { color: #3b82f6; }
+    .hero-stat-val.cyan   { color: #06b6d4; }
+    .hero-stat-val.purple { color: #8b5cf6; }
+    .hero-stat-val.accent { color: var(--accent); }
+
+    .hero-stat-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .hero-stat-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ── Progress bar ── */
+    .flt-progress-wrap {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .flt-progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .flt-progress-bar-bg {
+      height: 10px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .flt-progress-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #d97706, #10b981);
+      transition: width 0.6s ease;
+    }
+    .flt-milestone-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .flt-milestone {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      background: transparent;
+    }
+    .flt-milestone.reached {
+      background: rgba(16,185,129,0.1);
+      border-color: #10b981;
+      color: #10b981;
+    }
+
+    /* ── Charts grid ── */
+    .flt-charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 768px) { .flt-charts-grid { grid-template-columns: 1fr; } }
+    .flt-chart-legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+    .flt-chart-legend-item { display:flex; align-items:center; gap:5px; font-size:0.68rem; font-weight:600; color:var(--text-muted); }
+    .flt-chart-legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .flt-chart-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .flt-chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .flt-chart-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+    .flt-range-btns { display: flex; gap: 4px; }
+    .flt-range-btn {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .flt-range-btn.active, .flt-range-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ── Log + entry panel ── */
+    .flt-log-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .flt-log-header {
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Quick entry */
+    .flt-quick-entry {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: #faf6ef;
+    }
+    .flt-quick-entry label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Log table */
+    .flt-log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .flt-log-table thead th {
+      background: #f0ebe3;
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .flt-log-table tbody tr {
+      border-bottom: 1px solid var(--border-light);
+      transition: background 0.1s;
+    }
+    .flt-log-table tbody tr:hover { background: #f7f3ee; }
+    .flt-log-table tbody td {
+      padding: 9px 14px;
+      vertical-align: middle;
+    }
+    .flt-log-table .change-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+    }
+    .flt-log-table .change-badge.down {
+      background: rgba(16,185,129,0.12);
+      color: #10b981;
+    }
+    .flt-log-table .change-badge.up {
+      background: rgba(239,68,68,0.12);
+      color: #ef4444;
+    }
+    .flt-log-table .change-badge.same {
+      background: rgba(107,114,128,0.1);
+      color: #6b7280;
+    }
+
+    /* Setup panel */
+    .flt-setup-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .flt-setup-header {
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .flt-setup-body { padding: 16px; }
+
+    /* ── Steps & Water Panel ───────────────────────────────────── */
+    .sw-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .sw-panel-header {
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sw-panel-body { padding: 16px; }
+    .sw-rings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 600px) { .sw-rings-row { grid-template-columns: 1fr; } }
+    .sw-ring-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+    .sw-ring-wrap {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      flex-shrink: 0;
+    }
+    .sw-ring-svg { width: 90px; height: 90px; }
+    .sw-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .sw-ring-val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1;
+    }
+    .sw-ring-lbl { font-size: 0.58rem; color: var(--text-muted); margin-top: 2px; }
+    .sw-ring-info { flex: 1; min-width: 0; }
+    .sw-ring-title { font-size: 0.82rem; font-weight: 700; color: var(--text-dark); margin-bottom: 3px; }
+    .sw-ring-pct   { font-size: 0.72rem; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+    .sw-ring-goal  { font-size: 0.68rem; color: var(--text-muted); margin-bottom: 8px; }
+    .sw-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .sw-badge {
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1.5px solid currentColor;
+    }
+    .sw-tier-badge { font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+    .sw-streak-badge { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); }
+    .sw-week-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .sw-week-row strong { color: var(--text-dark); }
+
+    .sw-insight-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) { .sw-insight-row { grid-template-columns: 1fr; } }
+
+    .sw-score-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+    }
+    .sw-score-val {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--text-dark);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .sw-score-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 10px; }
+    .sw-score-bar-bg { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+    .sw-score-bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease, background 0.3s; }
+    .sw-score-sub { font-size: 0.7rem; color: var(--text-muted); }
+
+    .sw-best-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+    .sw-best-title { font-size: 0.82rem; font-weight: 700; color: var(--text-dark); margin-bottom: 10px; }
+    .sw-best-stat { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Dehydration row highlight */
+    .flt-log-table tbody tr.dehydrated td { background: rgba(239,68,68,0.05); }
+    .flt-log-table tbody tr.low-water td  { background: rgba(245,158,11,0.05); }
+
+    /* Score cell */
+    .score-cell {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* Action buttons */
+    .log-actions { display: flex; gap: 5px; justify-content: flex-end; }
+    .log-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      background: transparent;
+    }
+    .log-btn:hover { transform: scale(1.12); }
+    .log-btn.edit  {
+      color: #d97706;
+      border-color: rgba(217,119,6,0.25);
+      background: rgba(217,119,6,0.08);
+    }
+    .log-btn.edit:hover  { background: rgba(217,119,6,0.18); border-color: #d97706; }
+    .log-btn.del   {
+      color: #ef4444;
+      border-color: rgba(239,68,68,0.2);
+      background: rgba(239,68,68,0.06);
+    }
+    .log-btn.del:hover   { background: rgba(239,68,68,0.16); border-color: #ef4444; }
+    [data-theme="dark"] .log-btn.edit { background: rgba(217,119,6,0.12); }
+    [data-theme="dark"] .log-btn.del  { background: rgba(239,68,68,0.10); }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center gap-2">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#d97706,#b45309);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(217,119,6,0.3)">🔥</div>
+      <div>
+        <div class="brand-name">Fat Loss Portal</div>
+        <div class="brand-sub">Track · Eat · Burn</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html" class="sidebar-link"><span class="s-icon">🏠</span> Dashboard</a>
+    <a href="meals.html" class="sidebar-link"><span class="s-icon">🍽️</span> Meal Planner</a>
+    <a href="fat-loss-tracker.html" class="sidebar-link active"><span class="s-icon">📉</span> Fat Loss Tracker</a>
+    <a href="tracker.html" class="sidebar-link"><span class="s-icon">📅</span> GYM & Diet Tracker</a>
+    <a href="workout.html" class="sidebar-link"><span class="s-icon">💪</span> Workout Planner</a>
+    <a href="report.html" class="sidebar-link"><span class="s-icon">📊</span> Progress Report</a>
+    <div class="nav-section-label">Data</div>
+    <a href="food-database.html" class="sidebar-link"><span class="s-icon">🥗</span> Food Database</a>
+    <div class="nav-section-label">Config</div>
+    <a href="settings.html" class="sidebar-link"><span class="s-icon">⚙️</span> Settings</a>
+  </nav>
+  <div class="sidebar-footer">Fat Loss Portal v1.0</div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title">📉 Fat Loss Tracker</span>
+    </div>
+    <div class="topbar-right">
+      <button class="dark-toggle-btn" onclick="onFltDarkToggle(this)" id="flt-dark-btn">🌙 Dark</button>
+      <span class="topbar-date" id="today-label"></span>
+      <button class="btn btn-sm btn-outline-secondary" onclick="exportSheetCSV('Weight Log','weight_log.csv')">📥 Export CSV</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('setupPanel').classList.toggle('d-none')">⚙️ Setup</button>
+    </div>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div class="page-body">
+
+    <!-- Setup panel (collapsible) -->
+    <div id="setupPanel" class="flt-setup-card d-none">
+      <div class="flt-setup-header">⚙️ Tracker Setup</div>
+      <div class="flt-setup-body">
+        <div class="row g-3">
+          <div class="col-sm-3">
+            <label class="settings-label">Start Date</label>
+            <input type="date" id="start-date" class="form-control form-control-sm mt-1" />
+          </div>
+          <div class="col-sm-3">
+            <label class="settings-label">Starting Weight (kg)</label>
+            <input type="number" id="start-weight" class="form-control form-control-sm mt-1" step="0.1" placeholder="e.g. 88.0" />
+          </div>
+          <div class="col-sm-3">
+            <label class="settings-label">Goal Weight (kg)</label>
+            <input type="number" id="goal-weight" class="form-control form-control-sm mt-1" step="0.1" placeholder="e.g. 75.0" />
+          </div>
+          <div class="col-sm-3 d-flex align-items-end">
+            <button class="btn btn-sm btn-primary-custom w-100" onclick="saveSetup()">💾 Save Setup</button>
+          </div>
+          <div class="col-sm-3">
+            <label class="settings-label">Daily Steps Goal</label>
+            <input type="number" id="steps-goal-input" class="form-control form-control-sm mt-1" step="500" placeholder="e.g. 10000" />
+          </div>
+          <div class="col-sm-3">
+            <label class="settings-label">Daily Water Goal (L)</label>
+            <input type="number" id="water-goal-input" class="form-control form-control-sm mt-1" step="0.25" placeholder="e.g. 3.0" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero stats -->
+    <div class="flt-hero" id="flt-hero">
+      <div class="hero-stat">
+        <div class="hero-stat-val" id="hs-start">—</div>
+        <div class="hero-stat-label">Start Weight</div>
+      </div>
+      <div class="hero-stat blue">
+        <div class="hero-stat-val blue" id="hs-current">—</div>
+        <div class="hero-stat-label">Current Weight</div>
+        <div class="hero-stat-sub" id="hs-current-date">—</div>
+      </div>
+      <div class="hero-stat green">
+        <div class="hero-stat-val green" id="hs-lost">—</div>
+        <div class="hero-stat-label">Total Lost</div>
+        <div class="hero-stat-sub" id="hs-lost-pct">—</div>
+      </div>
+      <div class="hero-stat orange">
+        <div class="hero-stat-val orange" id="hs-goal">—</div>
+        <div class="hero-stat-label">Goal Weight</div>
+        <div class="hero-stat-sub" id="hs-to-go">—</div>
+      </div>
+      <div class="hero-stat red">
+        <div class="hero-stat-val red" id="hs-days">—</div>
+        <div class="hero-stat-label">Days Tracked</div>
+        <div class="hero-stat-sub" id="hs-avg">—</div>
+      </div>
+      <div class="hero-stat cyan">
+        <div class="hero-stat-val cyan" id="hs-water">—</div>
+        <div class="hero-stat-label">Water Today</div>
+        <div class="hero-stat-sub" id="hs-water-sub">litres</div>
+      </div>
+      <div class="hero-stat purple">
+        <div class="hero-stat-val purple" id="hs-waist">—</div>
+        <div class="hero-stat-label">Waist Size</div>
+        <div class="hero-stat-sub" id="hs-waist-sub">cm</div>
+      </div>
+      <div class="hero-stat steps">
+        <div class="hero-stat-val" style="color:#f97316" id="hs-steps">—</div>
+        <div class="hero-stat-label">👟 Steps Today</div>
+        <div class="hero-stat-sub" id="hs-steps-sub">not logged</div>
+      </div>
+      <div class="hero-stat" style="--top-color:#06b6d4">
+        <div class="hero-stat-val" style="color:#06b6d4" id="hs-bmi">—</div>
+        <div class="hero-stat-label">🧠 BMI</div>
+        <div class="hero-stat-sub" id="hs-bmi-cat">—</div>
+      </div>
+      <div class="hero-stat" style="--top-color:#ec4899">
+        <div class="hero-stat-val" style="color:#ec4899" id="hs-bodyfat">—</div>
+        <div class="hero-stat-label">🔥 Body Fat %</div>
+        <div class="hero-stat-sub" id="hs-bodyfat-sub">—</div>
+      </div>
+      <div class="hero-stat" style="--top-color:#10b981">
+        <div class="hero-stat-val" style="color:#10b981;font-size:1rem" id="hs-goal-date">—</div>
+        <div class="hero-stat-label">🎯 Predicted Goal</div>
+        <div class="hero-stat-sub" id="hs-goal-date-sub">—</div>
+      </div>
+      <div class="hero-stat" style="--top-color:#d97706">
+        <div class="hero-stat-val" style="color:#d97706" id="hs-rate">—</div>
+        <div class="hero-stat-label">📉 Rate of Loss</div>
+        <div class="hero-stat-sub" id="hs-rate-sub">kg / week</div>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="flt-progress-wrap" id="flt-progress-wrap" style="display:none">
+      <div class="flt-progress-header">
+        <span>🎯 Progress to Goal</span>
+        <span id="flt-progress-pct" style="color:var(--accent);font-weight:800">0%</span>
+      </div>
+      <div class="flt-progress-bar-bg">
+        <div class="flt-progress-bar-fill" id="flt-progress-fill" style="width:0%"></div>
+      </div>
+      <div class="flt-milestone-row" id="flt-milestones"></div>
+    </div>
+
+    <!-- Charts grid (2x2) -->
+    <div class="flt-charts-grid">
+
+      <!-- Card 1: Weight -->
+      <div class="flt-chart-card" style="margin-bottom:0">
+        <div class="flt-chart-header">
+          <div class="flt-chart-title">📈 Weight Trend</div>
+          <div class="flt-range-btns">
+            <button class="flt-range-btn" onclick="setRange(14, this)">2W</button>
+            <button class="flt-range-btn active" onclick="setRange(30, this)">1M</button>
+            <button class="flt-range-btn" onclick="setRange(90, this)">3M</button>
+            <button class="flt-range-btn" onclick="setRange(0, this)">All</button>
+          </div>
+        </div>
+        <div style="height:220px;position:relative">
+          <canvas id="weightChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Card 2: Waist -->
+      <div class="flt-chart-card" style="margin-bottom:0">
+        <div class="flt-chart-header">
+          <div class="flt-chart-title">📏 Waist Trend</div>
+          <div class="flt-range-btns">
+            <button class="flt-range-btn" onclick="setWaistRange(14, this)">2W</button>
+            <button class="flt-range-btn active" onclick="setWaistRange(30, this)">1M</button>
+            <button class="flt-range-btn" onclick="setWaistRange(90, this)">3M</button>
+            <button class="flt-range-btn" onclick="setWaistRange(0, this)">All</button>
+          </div>
+        </div>
+        <div style="height:220px;position:relative">
+          <canvas id="waistChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Card 3: Water Intake -->
+      <div class="flt-chart-card" style="margin-bottom:0">
+        <div class="flt-chart-header">
+          <div class="flt-chart-title">💧 Water Intake</div>
+          <div class="flt-range-btns">
+            <button class="flt-range-btn" onclick="setWaterRange(14, this)">2W</button>
+            <button class="flt-range-btn active" onclick="setWaterRange(30, this)">1M</button>
+            <button class="flt-range-btn" onclick="setWaterRange(90, this)">3M</button>
+            <button class="flt-range-btn" onclick="setWaterRange(0, this)">All</button>
+          </div>
+        </div>
+        <div style="height:220px;position:relative">
+          <canvas id="waterChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Card 4: Steps -->
+      <div class="flt-chart-card" style="margin-bottom:0">
+        <div class="flt-chart-header">
+          <div class="flt-chart-title">👟 Steps</div>
+          <div class="flt-range-btns">
+            <button class="flt-range-btn" onclick="setStepsRange(14, this)">2W</button>
+            <button class="flt-range-btn active" onclick="setStepsRange(30, this)">1M</button>
+            <button class="flt-range-btn" onclick="setStepsRange(90, this)">3M</button>
+            <button class="flt-range-btn" onclick="setStepsRange(0, this)">All</button>
+          </div>
+        </div>
+        <div style="height:220px;position:relative">
+          <canvas id="stepsChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Steps & Water Goals Panel -->
+    <div class="sw-panel">
+      <div class="sw-panel-header">
+        <span>👟💧 Steps &amp; Water Goals</span>
+        <span style="font-size:0.7rem;opacity:0.6">Today's progress &amp; insights</span>
+      </div>
+      <div class="sw-panel-body">
+
+        <div class="sw-rings-row">
+          <!-- Steps Ring -->
+          <div class="sw-ring-card">
+            <div class="sw-ring-wrap">
+              <svg viewBox="0 0 120 120" class="sw-ring-svg">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="12"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#f97316" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                  transform="rotate(-90 60 60)" id="steps-ring-fill" style="transition:stroke-dashoffset 0.7s ease"/>
+              </svg>
+              <div class="sw-ring-center">
+                <div class="sw-ring-val" id="sw-steps-val">—</div>
+                <div class="sw-ring-lbl">steps</div>
+              </div>
+            </div>
+            <div class="sw-ring-info">
+              <div class="sw-ring-title">👟 Steps Today</div>
+              <div class="sw-ring-pct" id="sw-steps-pct">Not logged</div>
+              <div class="sw-ring-goal" id="sw-steps-goal-lbl">Goal: 10,000</div>
+              <div class="sw-badges">
+                <span class="sw-tier-badge" id="sw-steps-tier" style="background:#fef3c7;color:#d97706">—</span>
+                <span class="sw-streak-badge" id="sw-steps-streak">🔥 0d streak</span>
+              </div>
+              <div class="sw-week-row"><span>This week avg</span><strong id="sw-steps-week">—</strong></div>
+              <div class="sw-week-row"><span>Last week avg</span><strong id="sw-steps-lastweek">—</strong></div>
+            </div>
+          </div>
+
+          <!-- Water Ring -->
+          <div class="sw-ring-card">
+            <div class="sw-ring-wrap">
+              <svg viewBox="0 0 120 120" class="sw-ring-svg">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="12"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#06b6d4" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                  transform="rotate(-90 60 60)" id="water-ring-fill" style="transition:stroke-dashoffset 0.7s ease"/>
+              </svg>
+              <div class="sw-ring-center">
+                <div class="sw-ring-val" id="sw-water-val">—</div>
+                <div class="sw-ring-lbl">litres</div>
+              </div>
+            </div>
+            <div class="sw-ring-info">
+              <div class="sw-ring-title">💧 Water Today</div>
+              <div class="sw-ring-pct" id="sw-water-pct">Not logged</div>
+              <div class="sw-ring-goal" id="sw-water-goal-lbl">Goal: 3.0 L</div>
+              <div class="sw-badges">
+                <span class="sw-tier-badge" id="sw-water-status" style="background:#ecfdf5;color:#10b981">—</span>
+                <span class="sw-streak-badge" id="sw-water-streak">💧 0d streak</span>
+              </div>
+              <div class="sw-week-row"><span>This week avg</span><strong id="sw-water-week">—</strong></div>
+              <div class="sw-week-row"><span>Last week avg</span><strong id="sw-water-lastweek">—</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score + Best Day -->
+        <div class="sw-insight-row">
+          <div class="sw-score-card">
+            <div class="sw-score-val" id="sw-score">—</div>
+            <div class="sw-score-label">Activity &amp; Hydration Score</div>
+            <div class="sw-score-bar-bg"><div class="sw-score-bar-fill" id="sw-score-bar" style="width:0%"></div></div>
+            <div class="sw-score-sub" id="sw-score-sub">Log steps &amp; water to see score</div>
+          </div>
+          <div class="sw-best-card">
+            <div class="sw-best-title">🏆 Best Day Profile</div>
+            <div id="sw-best-profile" style="font-size:0.75rem;color:var(--text-muted)">Analyzing your data…</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Log + quick entry -->
+    <div class="flt-log-card">
+      <div class="flt-log-header">
+        <span>📋 Weight Log</span>
+        <span id="log-count" style="font-size:0.72rem;opacity:0.7">0 entries</span>
+      </div>
+      <!-- Edit mode banner -->
+      <div id="edit-banner" style="display:none;padding:8px 16px;background:rgba(217,119,6,0.1);border-bottom:1px solid rgba(217,119,6,0.25);font-size:0.75rem;font-weight:600;color:#d97706;display:none;align-items:center;justify-content:space-between">
+        <span>✏️ Editing entry for <span id="edit-banner-date"></span></span>
+        <button onclick="cancelEdit()" style="background:none;border:none;color:#d97706;font-size:0.75rem;font-weight:700;cursor:pointer;text-decoration:underline">Cancel</button>
+      </div>
+      <div class="flt-quick-entry">
+        <div>
+          <label>Date</label>
+          <input type="date" id="entry-date" class="form-control form-control-sm" style="width:140px" />
+        </div>
+        <div>
+          <label>Weight (kg)</label>
+          <input type="number" id="entry-weight" class="form-control form-control-sm" step="0.1" style="width:90px" placeholder="kg" />
+        </div>
+        <div>
+          <label>Water (L)</label>
+          <input type="number" id="entry-water" class="form-control form-control-sm" step="0.1" min="0" max="20" style="width:80px" placeholder="L" />
+        </div>
+        <div>
+          <label>Waist (cm)</label>
+          <input type="number" id="entry-waist" class="form-control form-control-sm" step="0.1" min="0" style="width:90px" placeholder="cm" />
+        </div>
+        <div>
+          <label>Hip (cm)</label>
+          <input type="number" id="entry-hip" class="form-control form-control-sm" step="0.1" min="0" style="width:80px" placeholder="cm" />
+        </div>
+        <div>
+          <label>Chest (cm)</label>
+          <input type="number" id="entry-chest" class="form-control form-control-sm" step="0.1" min="0" style="width:80px" placeholder="cm" />
+        </div>
+        <div>
+          <label>Steps</label>
+          <input type="number" id="entry-steps" class="form-control form-control-sm" step="100" min="0" style="width:90px" placeholder="steps" />
+        </div>
+        <button class="btn btn-sm btn-primary-custom" id="log-btn" onclick="saveWeightEntry()">+ Log</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="flt-log-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Weight (kg)</th>
+              <th>Change</th>
+              <th>From Start</th>
+              <th>Water (L)</th>
+              <th>Waist</th>
+              <th>Hip</th>
+              <th>Chest</th>
+              <th>Steps</th>
+              <th>Score</th>
+              <th style="width:70px"></th>
+            </tr>
+          </thead>
+          <tbody id="weight-tbody"></tbody>
+        </table>
+      </div>
+      <!-- Pagination -->
+      <div id="wl-pagination" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border);background:#faf6ef;font-size:0.75rem;color:var(--text-muted)">
+        <span id="wl-page-info">—</span>
+        <div style="display:flex;gap:4px">
+          <button id="wl-prev" onclick="wlGoPage(-1)" style="padding:4px 10px;border-radius:6px;border:1.5px solid var(--border);background:var(--card-bg);color:var(--text-muted);cursor:pointer;font-size:0.75rem;font-weight:600" disabled>‹ Prev</button>
+          <button id="wl-next" onclick="wlGoPage(1)"  style="padding:4px 10px;border-radius:6px;border:1.5px solid var(--border);background:var(--card-bg);color:var(--text-muted);cursor:pointer;font-size:0.75rem;font-weight:600" disabled>Next ›</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-body -->
+</div><!-- /main-content -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="fat-loss-tracker.js"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('today-label');
+  if (el) el.textContent = new Date().toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  const isDark = getMacroTargets().dark_mode;
+  const db = document.getElementById('flt-dark-btn');
+  if (db) db.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+});
+function onFltDarkToggle(btn) {
+  const isDark = toggleDarkMode();
+  btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+</script>
+</body>
+</html>

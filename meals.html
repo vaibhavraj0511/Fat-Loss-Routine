@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meal Planner — Fat Loss Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── Meal planner specific ── */
+    .meal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .meal-grid { grid-template-columns: 1fr; } }
+
+    .meal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.2s ease;
+    }
+    .meal-card:hover { box-shadow: var(--shadow); }
+
+    .meal-card-header {
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .meal-card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .meal-icon-wrap {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.95rem;
+    }
+
+    .meal-target-badge {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(217,119,6,0.2);
+      color: var(--accent-light);
+      border: 1px solid rgba(217,119,6,0.2);
+      white-space: nowrap;
+    }
+
+    .meal-target-badge.over {
+      background: rgba(239,68,68,0.2);
+      color: #fca5a5;
+      border-color: rgba(239,68,68,0.2);
+    }
+
+    .meal-card-body { padding: 0; }
+
+    /* Food rows table */
+    .food-rows-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .food-rows-table thead th {
+      background: #f0ebe3;
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .food-rows-table tbody tr {
+      border-bottom: 1px solid var(--border-light);
+      transition: background 0.1s;
+    }
+
+    .food-rows-table tbody tr:hover { background: #f8f9fd; }
+
+    .food-rows-table tbody td {
+      padding: 6px 8px;
+      vertical-align: middle;
+      color: var(--text);
+    }
+
+    .food-rows-table tfoot td {
+      padding: 7px 8px;
+      background: #f0ebe3;
+      border-top: 2px solid var(--border);
+      font-weight: 600;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Empty state */
+    .meal-empty {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .meal-empty .empty-icon { font-size: 1.8rem; opacity: 0.35; margin-bottom: 8px; }
+    .meal-empty .empty-text { font-size: 0.75rem; margin-bottom: 12px; }
+
+    /* Add food button row */
+    .add-row-footer {
+      padding: 8px 12px;
+      background: #faf6ef;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-add-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: 1.5px dashed rgba(217,119,6,0.3);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-add-row:hover {
+      background: var(--accent-glow2);
+      border-color: var(--accent);
+    }
+
+    .meal-total-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Macro summary bar */
+    .macro-bar {
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+      border: 1px solid rgba(217,119,6,0.12);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .macro-bar-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .macro-bar-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    }
+
+    .weekly-avg-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      font-size: 0.78rem;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .weekly-avg-bar .wab-item { display:flex; align-items:center; gap:6px; }
+    .weekly-avg-bar strong { color: var(--accent); }
+
+    .macro-bar-item { padding: 4px 8px; }
+
+    .macro-bar-item + .macro-bar-item {
+      border-left: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .macro-bar-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .macro-bar-val.accent { color: var(--accent-light); }
+    .macro-bar-val.green  { color: #6ee7b7; }
+    .macro-bar-val.red    { color: #fca5a5; }
+
+    .macro-bar-label {
+      font-size: 0.58rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.38);
+      margin-top: 4px;
+    }
+
+    /* Supplement / preworkout section */
+    .supp-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .supp-header {
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+      padding: 11px 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .supp-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .supp-table th {
+      background: #f0ebe3;
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .supp-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    .supp-table tr:last-child td { border-bottom: none; }
+    .supp-table input, .supp-table select {
+      background: transparent;
+      border: none;
+      font-size: 0.78rem;
+      color: var(--text);
+      width: 100%;
+      padding: 2px 4px;
+      font-family: 'Inter', sans-serif;
+    }
+    .supp-table input:focus, .supp-table select:focus { outline: none; background: #f0f2ff; border-radius: 4px; }
+
+    /* Wizard styles */
+    .meal-wiz-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); backdrop-filter:blur(4px); z-index:1200; align-items:center; justify-content:center; }
+    .meal-wiz-overlay.show { display:flex; }
+    .meal-wiz-card { background:#fff; border-radius:var(--radius); padding:24px; width:580px; max-width:96vw; box-shadow:var(--shadow-lg); max-height:92vh; overflow-y:auto; border:1px solid var(--border); }
+    .wiz-steps { display:flex; align-items:center; margin-bottom:20px; }
+    .wiz-step { display:flex; align-items:center; gap:6px; font-size:.76rem; font-weight:600; color:var(--text-muted); }
+    .wiz-step.active { color:var(--accent); }
+    .wiz-step.done { color:#10b981; }
+    .wiz-step-num { width:22px; height:22px; border-radius:50%; border:2px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:700; flex-shrink:0; }
+    .wiz-step.done .wiz-step-num { background:#10b981; border-color:#10b981; color:#fff; }
+    .wiz-step.active .wiz-step-num { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .wiz-divider { flex:1; height:2px; background:var(--border); margin:0 8px; }
+    .wiz-divider.done { background:#10b981; }
+    .diet-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; }
+    .diet-card { border:2px solid var(--border); border-radius:10px; padding:14px 10px; cursor:pointer; text-align:center; background:#fff; transition:.15s; }
+    .diet-card:hover { border-color:var(--accent); background:#fef3c7; }
+    .diet-card.selected { border-color:var(--accent); background:#fef9c3; }
+    .diet-card .dc-icon { font-size:1.8rem; margin-bottom:6px; }
+    .diet-card .dc-title { font-weight:700; font-size:.86rem; color:var(--text-dark); }
+    .diet-card .dc-desc { font-size:.68rem; color:var(--text-muted); margin-top:3px; line-height:1.4; }
+    .supp-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+    .supp-card { border:2px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; text-align:center; background:#fff; transition:.15s; }
+    .supp-card:hover { border-color:var(--accent); background:#fef3c7; }
+    .supp-card.selected { border-color:var(--accent); background:#fef9c3; }
+    .supp-card .sc-icon { font-size:1.5rem; margin-bottom:6px; }
+    .supp-card .sc-title { font-weight:700; font-size:.86rem; color:var(--text-dark); }
+    .supp-card .sc-desc { font-size:.68rem; color:var(--text-muted); margin-top:3px; line-height:1.4; }
+    .calorie-info-box { background:#fef9c3; border:1px solid #fde68a; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:.78rem; }
+    .calorie-info-box .ci-row { display:flex; justify-content:space-between; margin-bottom:3px; }
+    .calorie-info-box .ci-label { color:var(--text-muted); }
+    .calorie-info-box .ci-val { font-weight:700; color:var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center gap-2">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#d97706,#b45309);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(217,119,6,0.3)">🔥</div>
+      <div>
+        <div class="brand-name">Fat Loss Portal</div>
+        <div class="brand-sub">Track · Eat · Burn</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html" class="sidebar-link"><span class="s-icon">🏠</span> Dashboard</a>
+    <a href="meals.html" class="sidebar-link active"><span class="s-icon">🍽️</span> Meal Planner</a>
+    <a href="fat-loss-tracker.html" class="sidebar-link"><span class="s-icon">📉</span> Fat Loss Tracker</a>
+    <a href="tracker.html" class="sidebar-link"><span class="s-icon">📅</span> GYM & Diet Tracker</a>
+    <a href="workout.html" class="sidebar-link"><span class="s-icon">💪</span> Workout Planner</a>
+    <a href="report.html" class="sidebar-link"><span class="s-icon">📊</span> Progress Report</a>
+    <div class="nav-section-label">Data</div>
+    <a href="food-database.html" class="sidebar-link"><span class="s-icon">🥗</span> Food Database</a>
+    <div class="nav-section-label">Config</div>
+    <a href="settings.html" class="sidebar-link"><span class="s-icon">⚙️</span> Settings</a>
+  </nav>
+  <div class="sidebar-footer">Fat Loss Portal v1.0</div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title">🍽️ Meal Planner</span>
+    </div>
+    <div class="topbar-right">
+      <button class="dark-toggle-btn" onclick="onMealsDarkToggle(this)" id="meals-dark-btn">🌙 Dark</button>
+      <input type="date" id="meal-date" class="form-control form-control-sm" style="width:150px" />
+      <button class="btn-accent btn btn-sm" onclick="saveMealLog()">💾 Save</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="copyYesterday()">📋 Copy Yesterday</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="exportSheetCSV('Meal Log','meal_log.csv')">📥 Export CSV</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="loadFoodDatabase()">🔄 Refresh DB</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="openMealWizard()">✨ Suggestions</button>
+      <button class="btn btn-sm btn-outline-accent" data-bs-toggle="modal" data-bs-target="#settingsModal">⚙️</button>
+    </div>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div class="page-body">
+
+    <!-- Macro Summary Bar -->
+    <div class="macro-bar mb-4" id="macro-summary">
+      <div class="macro-bar-grid">
+        <div class="macro-bar-item">
+          <div class="macro-bar-val accent" id="sum-calories">0</div>
+          <div class="macro-bar-label">Calories (kcal)</div>
+        </div>
+        <div class="macro-bar-item">
+          <div class="macro-bar-val" id="sum-protein">0</div>
+          <div class="macro-bar-label">Protein (g)</div>
+        </div>
+        <div class="macro-bar-item">
+          <div class="macro-bar-val" id="sum-carbs">0</div>
+          <div class="macro-bar-label">Carbs (g)</div>
+        </div>
+        <div class="macro-bar-item">
+          <div class="macro-bar-val" id="sum-fats">0</div>
+          <div class="macro-bar-label">Fats (g)</div>
+        </div>
+        <div class="macro-bar-item">
+          <div class="macro-bar-val green" id="sum-remaining">1200</div>
+          <div class="macro-bar-label">Remaining (kcal)</div>
+        </div>
+        <div class="macro-bar-item">
+          <div class="macro-bar-val" style="color:#34d399" id="sum-fiber">0</div>
+          <div class="macro-bar-label">Fiber (g)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weekly avg + water shortcut -->
+    <div class="weekly-avg-bar">
+      <div class="wab-item">
+        📅 <span>7-day avg:</span> <strong id="weekly-avg-cal">—</strong> <span style="color:var(--text-muted)">kcal/day</span>
+      </div>
+      <div class="wab-item">
+        💧 <span>Water today:</span>
+        <input type="number" id="quick-water-input" step="0.1" min="0" max="20" style="width:64px" class="form-control form-control-sm d-inline-block" placeholder="L" />
+        <button class="btn btn-sm btn-primary-custom" onclick="logQuickWater()">Log Water</button>
+        <span id="quick-water-status" style="color:var(--text-muted);font-size:0.72rem"></span>
+      </div>
+    </div>
+
+    <!-- Meal Cards Grid -->
+    <div class="meal-grid mb-4">
+
+      <!-- Breakfast -->
+      <div class="meal-card">
+        <div class="meal-card-header">
+          <div class="meal-card-title">
+            <div class="meal-icon-wrap">🌅</div>
+            Breakfast
+          </div>
+          <span class="meal-target-badge" id="hint-breakfast">Target: 240 kcal</span>
+        </div>
+        <div class="meal-card-body">
+          <table class="food-rows-table" id="table-breakfast">
+            <thead>
+              <tr>
+                <th style="width:24px">#</th>
+                <th style="min-width:130px">Food</th>
+                <th>Unit</th>
+                <th style="width:56px">Qty</th>
+                <th>P(g)</th>
+                <th>C(g)</th>
+                <th>F(g)</th>
+                <th>Fiber</th>
+                <th>kcal</th>
+                <th style="width:32px"></th>
+              </tr>
+            </thead>
+            <tbody id="rows-breakfast"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="text-start fw-bold" style="color:var(--text)">Total</td>
+                <td id="tot-p-breakfast">0</td>
+                <td id="tot-c-breakfast">0</td>
+                <td id="tot-f-breakfast">0</td>
+                <td id="tot-fiber-breakfast">0</td>
+                <td id="tot-cal-breakfast">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="add-row-footer">
+            <button class="btn-add-row" onclick="addMealRow('breakfast')">
+              <span>＋</span> Add Food
+            </button>
+            <span class="meal-total-label" id="count-breakfast">0 items</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lunch -->
+      <div class="meal-card">
+        <div class="meal-card-header">
+          <div class="meal-card-title">
+            <div class="meal-icon-wrap">🍱</div>
+            Lunch
+          </div>
+          <span class="meal-target-badge" id="hint-lunch">Target: 360 kcal</span>
+        </div>
+        <div class="meal-card-body">
+          <table class="food-rows-table" id="table-lunch">
+            <thead>
+              <tr>
+                <th style="width:24px">#</th>
+                <th style="min-width:130px">Food</th>
+                <th>Unit</th>
+                <th style="width:56px">Qty</th>
+                <th>P(g)</th>
+                <th>C(g)</th>
+                <th>F(g)</th>
+                <th>Fiber</th>
+                <th>kcal</th>
+                <th style="width:32px"></th>
+              </tr>
+            </thead>
+            <tbody id="rows-lunch"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="text-start fw-bold" style="color:var(--text)">Total</td>
+                <td id="tot-p-lunch">0</td>
+                <td id="tot-c-lunch">0</td>
+                <td id="tot-f-lunch">0</td>
+                <td id="tot-fiber-lunch">0</td>
+                <td id="tot-cal-lunch">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="add-row-footer">
+            <button class="btn-add-row" onclick="addMealRow('lunch')">
+              <span>＋</span> Add Food
+            </button>
+            <span class="meal-total-label" id="count-lunch">0 items</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Snacks -->
+      <div class="meal-card">
+        <div class="meal-card-header">
+          <div class="meal-card-title">
+            <div class="meal-icon-wrap">🥜</div>
+            Snacks
+          </div>
+          <span class="meal-target-badge" id="hint-snack">Target: 240 kcal</span>
+        </div>
+        <div class="meal-card-body">
+          <table class="food-rows-table" id="table-snack">
+            <thead>
+              <tr>
+                <th style="width:24px">#</th>
+                <th style="min-width:130px">Food</th>
+                <th>Unit</th>
+                <th style="width:56px">Qty</th>
+                <th>P(g)</th>
+                <th>C(g)</th>
+                <th>F(g)</th>
+                <th>Fiber</th>
+                <th>kcal</th>
+                <th style="width:32px"></th>
+              </tr>
+            </thead>
+            <tbody id="rows-snack"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="text-start fw-bold" style="color:var(--text)">Total</td>
+                <td id="tot-p-snack">0</td>
+                <td id="tot-c-snack">0</td>
+                <td id="tot-f-snack">0</td>
+                <td id="tot-fiber-snack">0</td>
+                <td id="tot-cal-snack">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="add-row-footer">
+            <button class="btn-add-row" onclick="addMealRow('snack')">
+              <span>＋</span> Add Food
+            </button>
+            <span class="meal-total-label" id="count-snack">0 items</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dinner -->
+      <div class="meal-card">
+        <div class="meal-card-header">
+          <div class="meal-card-title">
+            <div class="meal-icon-wrap">🌙</div>
+            Dinner
+          </div>
+          <span class="meal-target-badge" id="hint-dinner">Target: 360 kcal</span>
+        </div>
+        <div class="meal-card-body">
+          <table class="food-rows-table" id="table-dinner">
+            <thead>
+              <tr>
+                <th style="width:24px">#</th>
+                <th style="min-width:130px">Food</th>
+                <th>Unit</th>
+                <th style="width:56px">Qty</th>
+                <th>P(g)</th>
+                <th>C(g)</th>
+                <th>F(g)</th>
+                <th>Fiber</th>
+                <th>kcal</th>
+                <th style="width:32px"></th>
+              </tr>
+            </thead>
+            <tbody id="rows-dinner"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="text-start fw-bold" style="color:var(--text)">Total</td>
+                <td id="tot-p-dinner">0</td>
+                <td id="tot-c-dinner">0</td>
+                <td id="tot-f-dinner">0</td>
+                <td id="tot-fiber-dinner">0</td>
+                <td id="tot-cal-dinner">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="add-row-footer">
+            <button class="btn-add-row" onclick="addMealRow('dinner')">
+              <span>＋</span> Add Food
+            </button>
+            <span class="meal-total-label" id="count-dinner">0 items</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /meal-grid -->
+
+    <!-- Supplements & Pre-workout row -->
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="supp-section">
+          <div class="supp-header">💊 Supplements</div>
+          <div style="overflow-x:auto">
+            <table class="supp-table" id="table-supplements">
+              <thead>
+                <tr>
+                  <th style="width:28px">#</th>
+                  <th>Name</th>
+                  <th>Serving Size</th>
+                  <th>Meal</th>
+                  <th style="width:28px"></th>
+                </tr>
+              </thead>
+              <tbody id="rows-supplements"></tbody>
+            </table>
+          </div>
+          <div class="add-row-footer">
+            <button class="btn-add-row" onclick="addSuppRow('supplement')">
+              <span>＋</span> Add Supplement
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="supp-section">
+          <div class="supp-header">⚡ Pre-Workout</div>
+          <div style="overflow-x:auto">
+            <table class="supp-table" id="table-preworkout">
+              <thead>
+                <tr>
+                  <th style="width:28px">#</th>
+                  <th>Name</th>
+                  <th>Serving Size</th>
+                  <th style="width:28px"></th>
+                </tr>
+              </thead>
+              <tbody id="rows-preworkout"></tbody>
+            </table>
+          </div>
+          <div class="add-row-footer">
+            <button class="btn-add-row" onclick="addSuppRow('preworkout')">
+              <span>＋</span> Add Item
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-body -->
+</div><!-- /main-content -->
+
+<!-- Settings Modal -->
+<div class="modal fade" id="settingsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">⚙️ Settings & Macro Targets</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="settings-label">Body Weight (kg)</label>
+            <input type="number" id="s-weight" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="settings-label">Gender</label>
+            <select id="s-gender" class="form-select form-select-sm">
+              <option>Male</option><option>Female</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="settings-label">Maintenance Calories (kcal)</label>
+            <input type="number" id="s-maintenance" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="settings-label">Daily Calorie Target (kcal)</label>
+            <input type="number" id="s-calories" class="form-control form-control-sm" oninput="updateMealSplits()" />
+          </div>
+          <div class="col-md-4">
+            <label class="settings-label">Protein Target (g)</label>
+            <input type="number" id="s-protein" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="settings-label">Carbs Target (g)</label>
+            <input type="number" id="s-carbs" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="settings-label">Fats Target (g)</label>
+            <input type="number" id="s-fats" class="form-control form-control-sm" />
+          </div>
+        </div>
+        <hr />
+        <p class="fw-semibold mb-2" style="font-size:0.82rem">Meal Calorie Split</p>
+        <div class="row g-2 text-center">
+          <div class="col-3"><div class="meal-split-badge">🌅 Breakfast<br><strong id="split-breakfast">240</strong> kcal<br><small>20%</small></div></div>
+          <div class="col-3"><div class="meal-split-badge">🍱 Lunch<br><strong id="split-lunch">360</strong> kcal<br><small>30%</small></div></div>
+          <div class="col-3"><div class="meal-split-badge">🥜 Snack<br><strong id="split-snack">240</strong> kcal<br><small>20%</small></div></div>
+          <div class="col-3"><div class="meal-split-badge">🌙 Dinner<br><strong id="split-dinner">360</strong> kcal<br><small>30%</small></div></div>
+        </div>
+        <hr />
+        <label class="settings-label">Google Sheets URL (optional override)</label>
+        <input type="text" id="s-sheet-url" class="form-control form-control-sm mt-1" placeholder="https://docs.google.com/spreadsheets/d/..." />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm btn-primary-custom" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Meal Suggestion Wizard -->
+<div class="meal-wiz-overlay" id="meal-wiz">
+  <div class="meal-wiz-card">
+    <div class="wiz-steps">
+      <div class="wiz-step active" id="mwiz-s1"><div class="wiz-step-num">1</div><span>Diet Type</span></div>
+      <div class="wiz-divider" id="mwiz-d1"></div>
+      <div class="wiz-step" id="mwiz-s2"><div class="wiz-step-num">2</div><span>Supplements</span></div>
+      <div class="wiz-divider" id="mwiz-d2"></div>
+      <div class="wiz-step" id="mwiz-s3"><div class="wiz-step-num">3</div><span>Preview &amp; Load</span></div>
+    </div>
+
+    <div id="mwiz-step1">
+      <h5 style="font-weight:700;margin-bottom:4px">What's your diet preference?</h5>
+      <p style="font-size:.76rem;color:var(--text-muted);margin-bottom:14px">Meals will be tailored to your calorie target and diet type.</p>
+      <div class="diet-grid">
+        <button class="diet-card" id="dc-nonveg" onclick="mwizSelectDiet('nonveg')">
+          <div class="dc-icon">🍗</div>
+          <div class="dc-title">Non-Veg</div>
+          <div class="dc-desc">Chicken, eggs, fish, dairy included</div>
+        </button>
+        <button class="diet-card" id="dc-veg" onclick="mwizSelectDiet('veg')">
+          <div class="dc-icon">🥗</div>
+          <div class="dc-title">Vegetarian</div>
+          <div class="dc-desc">Dairy included, no meat/fish/eggs</div>
+        </button>
+        <button class="diet-card" id="dc-vegan" onclick="mwizSelectDiet('vegan')">
+          <div class="dc-icon">🌱</div>
+          <div class="dc-title">Vegan</div>
+          <div class="dc-desc">100% plant-based</div>
+        </button>
+      </div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button class="btn btn-sm btn-outline-secondary" onclick="closeMealWizard()">Cancel</button>
+        <button class="btn btn-sm btn-primary-custom" id="mwiz-next1" onclick="mwizGoStep2()" disabled>Next →</button>
+      </div>
+    </div>
+
+    <div id="mwiz-step2" style="display:none">
+      <h5 style="font-weight:700;margin-bottom:4px">Do you take supplements?</h5>
+      <p style="font-size:.76rem;color:var(--text-muted);margin-bottom:14px">We'll add supplement suggestions if you want.</p>
+      <div class="supp-grid">
+        <button class="supp-card" id="sc-yes" onclick="mwizSelectSupp('yes')">
+          <div class="sc-icon">💊</div>
+          <div class="sc-title">Yes, include supplements</div>
+          <div class="sc-desc">Whey protein, creatine, multivitamin, fish oil</div>
+        </button>
+        <button class="supp-card" id="sc-no" onclick="mwizSelectSupp('no')">
+          <div class="sc-icon">🚫</div>
+          <div class="sc-title">No supplements</div>
+          <div class="sc-desc">Food-only plan</div>
+        </button>
+      </div>
+      <div class="d-flex gap-2 justify-content-between">
+        <button class="btn btn-sm btn-outline-secondary" onclick="mwizGoStep1()">← Back</button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" onclick="closeMealWizard()">Cancel</button>
+          <button class="btn btn-sm btn-primary-custom" id="mwiz-next2" onclick="mwizGoStep3()" disabled>Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mwiz-step3" style="display:none">
+      <h5 style="font-weight:700;margin-bottom:8px" id="mwiz-preview-title">Your Meal Plan Preview</h5>
+      <div class="calorie-info-box" id="mwiz-cal-info"></div>
+      <div id="mwiz-preview-body"></div>
+      <div class="d-flex gap-2 justify-content-between mt-3">
+        <button class="btn btn-sm btn-outline-secondary" onclick="mwizGoStep2Back()">← Back</button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" onclick="closeMealWizard()">Cancel</button>
+          <button class="btn btn-sm btn-primary-custom" onclick="mwizLoadPlan()">✅ Load Plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="meals.js"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const isDark = getMacroTargets().dark_mode;
+  const db = document.getElementById('meals-dark-btn');
+  if (db) db.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+});
+function onMealsDarkToggle(btn) {
+  const isDark = toggleDarkMode();
+  btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+</script>
+</body>
+</html>

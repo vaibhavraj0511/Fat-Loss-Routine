@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progress Report — Fat Loss Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .report-hero { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+    @media (max-width:900px) { .report-hero { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:500px) { .report-hero { grid-template-columns:1fr 1fr; } }
+
+    .rh-card { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow-sm); border-top:3px solid var(--top-color,var(--accent)); }
+    .rh-val  { font-size:1.6rem; font-weight:800; letter-spacing:-.03em; line-height:1; }
+    .rh-label{ font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-top:4px; }
+    .rh-sub  { font-size:.72rem; color:var(--text-muted); margin-top:3px; }
+
+    .report-section { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow-sm); margin-bottom:18px; }
+    .report-section-title { font-size:.82rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; }
+
+    .chart-wrap { position:relative; height:220px; }
+    .chart-wrap.tall { height:260px; }
+
+    .export-bar { background:linear-gradient(135deg,#0d1f17,#163d26); border-radius:var(--radius); padding:14px 20px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    .export-bar-title { color:#fff; font-weight:700; font-size:.88rem; }
+    .export-bar-btns { display:flex; gap:8px; flex-wrap:wrap; }
+
+    .notif-card { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .notif-desc { font-size:.78rem; color:var(--text-muted); margin-top:3px; }
+    .progress-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:.78rem; }
+    .progress-row .pr-label { width:80px; color:var(--text-muted); flex-shrink:0; }
+    .progress-row .pr-bar { flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+    .progress-row .pr-fill { height:100%; border-radius:4px; transition:width .4s ease; }
+    .progress-row .pr-val { width:60px; text-align:right; font-weight:600; color:var(--text); }
+
+    .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:8px; }
+    .wg-cell { aspect-ratio:1; border-radius:4px; background:var(--border); display:flex; align-items:center; justify-content:center; font-size:.6rem; color:var(--text-muted); font-weight:600; }
+    .wg-cell.has-gym { background:#10b981; color:#fff; }
+    .wg-cell.has-diet { background:#06b6d4; color:#fff; }
+    .wg-cell.has-both { background:var(--accent); color:#fff; }
+    .wg-cell.today-cell { outline:2px solid var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center gap-2">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#d97706,#b45309);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(217,119,6,0.3)">🔥</div>
+      <div>
+        <div class="brand-name">Fat Loss Portal</div>
+        <div class="brand-sub">Track · Eat · Burn</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html" class="sidebar-link"><span class="s-icon">🏠</span> Dashboard</a>
+    <a href="meals.html" class="sidebar-link"><span class="s-icon">🍽️</span> Meal Planner</a>
+    <a href="fat-loss-tracker.html" class="sidebar-link"><span class="s-icon">📉</span> Fat Loss Tracker</a>
+    <a href="tracker.html" class="sidebar-link"><span class="s-icon">📅</span> GYM &amp; Diet Tracker</a>
+    <a href="workout.html" class="sidebar-link"><span class="s-icon">💪</span> Workout Planner</a>
+    <a href="report.html" class="sidebar-link active"><span class="s-icon">📊</span> Progress Report</a>
+    <div class="nav-section-label">Data</div>
+    <a href="food-database.html" class="sidebar-link"><span class="s-icon">🥗</span> Food Database</a>
+    <div class="nav-section-label">Config</div>
+    <a href="settings.html" class="sidebar-link"><span class="s-icon">⚙️</span> Settings</a>
+  </nav>
+  <div class="sidebar-footer">Fat Loss Portal v1.0</div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title">📊 Progress Report</span>
+    </div>
+    <div class="topbar-right">
+      <button class="dark-toggle-btn" onclick="onReportDarkToggle(this)" id="report-dark-btn">🌙 Dark</button>
+      <span class="topbar-date" id="today-label"></span>
+    </div>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div class="page-body">
+
+    <!-- Hero KPIs -->
+    <div class="report-hero" id="report-hero">
+      <div class="rh-card" style="--top-color:#10b981">
+        <div class="rh-val" style="color:#10b981" id="rh-lost">—</div>
+        <div class="rh-label">Total Lost</div>
+        <div class="rh-sub" id="rh-lost-sub">—</div>
+      </div>
+      <div class="rh-card" style="--top-color:#06b6d4">
+        <div class="rh-val" style="color:#06b6d4" id="rh-bmi">—</div>
+        <div class="rh-label">Current BMI</div>
+        <div class="rh-sub" id="rh-bmi-sub">—</div>
+      </div>
+      <div class="rh-card" style="--top-color:#d97706">
+        <div class="rh-val" style="color:#d97706" id="rh-streak">—</div>
+        <div class="rh-label">Gym Streak</div>
+        <div class="rh-sub" id="rh-streak-sub">days</div>
+      </div>
+      <div class="rh-card" style="--top-color:#8b5cf6">
+        <div class="rh-val" style="color:#8b5cf6" id="rh-cal-avg">—</div>
+        <div class="rh-label">7-Day Cal Avg</div>
+        <div class="rh-sub" id="rh-cal-sub">kcal / day</div>
+      </div>
+    </div>
+
+    <!-- Export Bar -->
+    <div class="export-bar">
+      <div>
+        <div class="export-bar-title">📥 Export Your Data</div>
+        <div style="color:rgba(255,255,255,.55);font-size:.72rem">Download any sheet as a CSV file</div>
+      </div>
+      <div class="export-bar-btns">
+        <button class="btn btn-sm btn-outline-secondary" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="exportSheetCSV('Weight Log','weight_log.csv')">⚖️ Weight Log</button>
+        <button class="btn btn-sm btn-outline-secondary" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="exportSheetCSV('Meal Log','meal_log.csv')">🍽️ Meal Log</button>
+        <button class="btn btn-sm btn-outline-secondary" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="exportSheetCSV('Workout Log','workout_log.csv')">💪 Workout Log</button>
+        <button class="btn btn-sm btn-outline-secondary" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="exportSheetCSV('Gym Tracker','gym_tracker.csv')">📅 Gym Tracker</button>
+        <button class="btn btn-sm btn-outline-secondary" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="exportSheetCSV('Diet Tracker','diet_tracker.csv')">🥗 Diet Tracker</button>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="notif-card">
+      <div>
+        <div style="font-weight:700;font-size:.88rem">🔔 Daily Reminders</div>
+        <div class="notif-desc">Get browser notifications for meals, water, and weight logging (8am, 1pm, 8pm, 9pm)</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="notif-status" style="font-size:.75rem;color:var(--text-muted)">—</span>
+        <button class="btn btn-sm btn-primary-custom" onclick="enableNotifications()" id="notif-btn">Enable Reminders</button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Weight trend -->
+      <div class="col-lg-8">
+        <div class="report-section">
+          <div class="report-section-title">📉 Weight Trend<span style="font-size:.7rem;font-weight:400;text-transform:none">last 30 entries</span></div>
+          <div class="chart-wrap tall"><canvas id="chart-weight"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Body composition -->
+      <div class="col-lg-4">
+        <div class="report-section">
+          <div class="report-section-title">📏 Measurements</div>
+          <div id="measurements-body">
+            <p class="text-muted text-center py-3" style="font-size:.78rem">Loading…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calorie adherence -->
+      <div class="col-lg-6">
+        <div class="report-section">
+          <div class="report-section-title">🍽️ 7-Day Calorie Adherence</div>
+          <div class="chart-wrap"><canvas id="chart-calories"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Activity heatmap (last 4 weeks) -->
+      <div class="col-lg-6">
+        <div class="report-section">
+          <div class="report-section-title">📅 Activity — Last 28 Days
+            <div style="display:flex;gap:8px;font-size:.68rem;font-weight:400;text-transform:none">
+              <span style="color:#d97706">■ Both</span>
+              <span style="color:#10b981">■ Gym</span>
+              <span style="color:#06b6d4">■ Diet</span>
+            </div>
+          </div>
+          <div class="week-grid" id="activity-grid"></div>
+        </div>
+      </div>
+
+      <!-- Goal progress -->
+      <div class="col-12">
+        <div class="report-section">
+          <div class="report-section-title">🎯 Goal Progress</div>
+          <div id="goal-progress-body">
+            <p class="text-muted text-center py-2" style="font-size:.78rem">Loading…</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function onReportDarkToggle(btn) {
+  const isDark = toggleDarkMode();
+  btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+
+// ── Init ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('today-label').textContent =
+    new Date().toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  const isDark = getMacroTargets().dark_mode;
+  document.getElementById('report-dark-btn').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+  updateNotifStatus();
+  loadReport();
+});
+
+// ── Notification helpers ──────────────────────────────────────
+function updateNotifStatus() {
+  const el = document.getElementById('notif-status');
+  const btn = document.getElementById('notif-btn');
+  if (!('Notification' in window)) {
+    el.textContent = 'Not supported';
+    btn.disabled = true;
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    el.textContent = '✅ Enabled';
+    el.style.color = '#10b981';
+    btn.textContent = 'Reschedule';
+  } else if (Notification.permission === 'denied') {
+    el.textContent = '🚫 Blocked in browser';
+    el.style.color = '#ef4444';
+    btn.disabled = true;
+  }
+}
+
+async function enableNotifications() {
+  const granted = await requestNotificationPermission();
+  if (granted) {
+    const macros = getMacroTargets();
+    macros.notifications_enabled = true;
+    saveMacroTargets(macros);
+    scheduleReminders();
+    sendNotification('🔥 Fat Loss Portal', 'Daily reminders are now active!');
+    updateNotifStatus();
+    showSuccess('Reminders enabled! You\'ll get daily nudges.');
+  } else {
+    showError('Notification permission denied. Please allow it in your browser settings.');
+  }
+}
+
+// ── Load all data ─────────────────────────────────────────────
+let weightChartInst = null;
+let calChartInst = null;
+
+async function loadReport() {
+  const macros = getMacroTargets();
+
+  // Load weight log
+  let weightRows = [];
+  try {
+    const raw = await readSheet('Weight Log');
+    const data = raw[0]?.[0] === 'date' ? raw.slice(1) : raw;
+    weightRows = data
+      .filter(r => r[0] && r[1])
+      .map(r => ({
+        date:     normDate(r[0]),
+        weight:   parseFloat(r[1]),
+        water_l:  parseFloat(r[2]) || null,
+        waist_cm: parseFloat(r[3]) || null,
+        hip_cm:   parseFloat(r[4]) || null,
+        chest_cm: parseFloat(r[5]) || null,
+      }))
+      .filter(r => !isNaN(r.weight))
+      .sort((a,b) => a.date.localeCompare(b.date));
+  } catch(e) { console.warn('Weight log:', e.message); }
+
+  // Load meal log
+  let mealRows = [];
+  try {
+    const raw = await readSheet('Meal Log');
+    mealRows = raw[0]?.[0] === 'date' ? raw.slice(1) : raw;
+  } catch(e) { console.warn('Meal log:', e.message); }
+
+  // Load gym tracker
+  let gymRows = [];
+  try { gymRows = await readSheet('Gym Tracker'); } catch(e) {}
+
+  // Load diet tracker
+  let dietRows = [];
+  try { dietRows = await readSheet('Diet Tracker'); } catch(e) {}
+
+  // ── Hero KPIs ──
+  if (weightRows.length >= 2) {
+    const first = weightRows[0];
+    const last  = weightRows[weightRows.length - 1];
+    const lost  = first.weight - last.weight;
+    document.getElementById('rh-lost').textContent = (lost >= 0 ? '-' : '+') + Math.abs(lost).toFixed(1) + ' kg';
+    document.getElementById('rh-lost').style.color = lost >= 0 ? '#10b981' : '#ef4444';
+    document.getElementById('rh-lost-sub').textContent = `${first.weight.toFixed(1)} → ${last.weight.toFixed(1)} kg`;
+  }
+
+  const hcm = parseFloat(macros.height_cm);
+  if (hcm && weightRows.length) {
+    const w = weightRows[weightRows.length - 1].weight;
+    const bmi = w / ((hcm / 100) ** 2);
+    document.getElementById('rh-bmi').textContent = bmi.toFixed(1);
+    const cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
+    const cols = { Normal:'#10b981', Overweight:'#f59e0b', Obese:'#ef4444', Underweight:'#06b6d4' };
+    document.getElementById('rh-bmi').style.color = cols[cat];
+    document.getElementById('rh-bmi-sub').textContent = cat;
+  }
+
+  // Gym streak
+  if (gymRows.length) {
+    const gymSet = new Set(gymRows.filter(r => isChecked(r[1])).map(r => normDate(r[0])));
+    const streak = calcReportStreak(gymSet);
+    document.getElementById('rh-streak').textContent = streak;
+    document.getElementById('rh-streak-sub').textContent = streak === 1 ? 'day' : 'days';
+  }
+
+  // 7-day calorie avg
+  const today = new Date();
+  const dailyCals = {};
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    dailyCals[localDs(d)] = 0;
+  }
+  mealRows.forEach(r => { const ds = normDate(r[0]); if (ds in dailyCals) dailyCals[ds] += parseFloat(r[7]) || 0; });
+  const loggedDays = Object.values(dailyCals).filter(v => v > 0);
+  if (loggedDays.length) {
+    const avg = Math.round(loggedDays.reduce((a,b) => a+b, 0) / loggedDays.length);
+    document.getElementById('rh-cal-avg').textContent = avg.toLocaleString();
+    const target = macros.daily_calorie_target || 1200;
+    document.getElementById('rh-cal-sub').textContent = `target: ${target} kcal`;
+  }
+
+  // ── Weight trend chart ──
+  const last30 = weightRows.slice(-30);
+  renderWeightChart(last30);
+
+  // ── Calorie adherence chart ──
+  renderCalorieChart(dailyCals, macros.daily_calorie_target || 1200);
+
+  // ── Measurements ──
+  renderMeasurements(weightRows, macros);
+
+  // ── Activity grid ──
+  renderActivityGrid(gymRows, dietRows);
+
+  // ── Goal progress ──
+  renderGoalProgress(weightRows, macros);
+}
+
+// ── Weight trend chart ────────────────────────────────────────
+function renderWeightChart(rows) {
+  if (weightChartInst) { weightChartInst.destroy(); weightChartInst = null; }
+  if (!rows.length) return;
+  const labels = rows.map(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    return d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
+  });
+  const weights = rows.map(r => r.weight);
+  const ctx = document.getElementById('chart-weight').getContext('2d');
+  weightChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Weight (kg)',
+        data: weights,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,.1)',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: '#10b981',
+        tension: 0.3,
+        fill: true,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(1) + ' kg' } } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, maxTicksLimit: 8 } },
+        y: { ticks: { font: { size: 10 }, callback: v => v + ' kg' } }
+      }
+    }
+  });
+}
+
+// ── Calorie adherence chart ───────────────────────────────────
+function renderCalorieChart(dailyCals, target) {
+  if (calChartInst) { calChartInst.destroy(); calChartInst = null; }
+  const entries = Object.entries(dailyCals).sort((a,b) => a[0].localeCompare(b[0]));
+  const labels = entries.map(([ds]) => {
+    const d = new Date(ds + 'T00:00:00');
+    return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric' });
+  });
+  const vals = entries.map(([,v]) => v || 0);
+  const colors = vals.map(v => v === 0 ? 'rgba(100,100,100,.2)' : v <= target ? '#10b981' : '#ef4444');
+  const ctx = document.getElementById('chart-calories').getContext('2d');
+  calChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Calories', data: vals, backgroundColor: colors, borderRadius: 4 },
+        { label: 'Target', data: Array(7).fill(target), type: 'line', borderColor: '#d97706', borderWidth: 2, borderDash: [5,4], pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { ticks: { font: { size: 10 }, callback: v => v + ' kcal' } }
+      }
+    }
+  });
+}
+
+// ── Measurements panel ────────────────────────────────────────
+function renderMeasurements(rows, macros) {
+  const container = document.getElementById('measurements-body');
+  if (!rows.length) { container.innerHTML = '<p class="text-muted text-center py-3" style="font-size:.78rem">No data</p>'; return; }
+  const first = rows[0];
+  const last  = rows[rows.length - 1];
+  const metrics = [
+    { label:'Weight',  start: first.weight,   end: last.weight,   unit:'kg',  goal: parseFloat(macros.target_weight_kg) || null },
+    { label:'Waist',   start: first.waist_cm, end: last.waist_cm, unit:'cm' },
+    { label:'Hip',     start: first.hip_cm,   end: last.hip_cm,   unit:'cm' },
+    { label:'Chest',   start: first.chest_cm, end: last.chest_cm, unit:'cm' },
+  ];
+  container.innerHTML = metrics.filter(m => m.end !== null && !isNaN(m.end)).map(m => {
+    const delta = m.start && m.end ? (m.end - m.start).toFixed(1) : null;
+    const sign = delta !== null ? (delta > 0 ? '+' : '') : '';
+    const deltaCol = delta !== null ? (parseFloat(delta) < 0 ? '#10b981' : parseFloat(delta) > 0 ? '#ef4444' : '#6b7280') : '';
+    let barPct = 0;
+    if (m.goal && m.start && m.end) {
+      const total = Math.abs(m.start - m.goal);
+      const done  = Math.abs(m.start - m.end);
+      barPct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
+    }
+    return `<div class="progress-row">
+      <div class="pr-label">${m.label}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-size:.72rem">
+          <span style="font-weight:700">${m.end.toFixed(1)} ${m.unit}</span>
+          ${delta !== null ? `<span style="color:${deltaCol}">${sign}${delta} ${m.unit}</span>` : ''}
+        </div>
+        ${m.goal ? `<div class="pr-bar"><div class="pr-fill" style="width:${barPct}%;background:${barPct>=100?'#10b981':'#d97706'}"></div></div>
+        <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px">Goal: ${m.goal} ${m.unit} · ${barPct}%</div>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p class="text-muted text-center py-2" style="font-size:.78rem">No measurement data yet</p>';
+}
+
+// ── Activity grid ─────────────────────────────────────────────
+function renderActivityGrid(gymRows, dietRows) {
+  const gymSet  = new Set(gymRows.filter(r  => isChecked(r[1])).map(r  => normDate(r[0])));
+  const dietSet = new Set(dietRows.filter(r => isChecked(r[1])).map(r => normDate(r[0])));
+  const today = new Date();
+  const todayDs = localDs(today);
+  const cells = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const ds = localDs(d);
+    const g = gymSet.has(ds), di = dietSet.has(ds);
+    let cls = '';
+    if (g && di) cls = 'has-both';
+    else if (g) cls = 'has-gym';
+    else if (di) cls = 'has-diet';
+    const isToday = ds === todayDs;
+    cells.push(`<div class="wg-cell ${cls}${isToday?' today-cell':''}" title="${ds}">${d.getDate()}</div>`);
+  }
+  document.getElementById('activity-grid').innerHTML = cells.join('');
+}
+
+// ── Goal progress ─────────────────────────────────────────────
+function renderGoalProgress(rows, macros) {
+  const container = document.getElementById('goal-progress-body');
+  if (!rows.length) { container.innerHTML = '<p class="text-muted text-center py-2" style="font-size:.78rem">No weight data yet</p>'; return; }
+  const startW  = parseFloat(localStorage.getItem('fatLoss_startWeight')) || rows[0].weight;
+  const goalW   = parseFloat(localStorage.getItem('fatLoss_goalWeight')) || parseFloat(macros.target_weight_kg) || null;
+  const current = rows[rows.length - 1].weight;
+  if (!goalW) { container.innerHTML = '<p class="text-muted text-center py-2" style="font-size:.78rem">Set a goal weight to see progress</p>'; return; }
+
+  const totalToLose = startW - goalW;
+  const lost        = startW - current;
+  const pct         = totalToLose > 0 ? Math.min(100, Math.max(0, (lost / totalToLose) * 100)) : 0;
+
+  // Rate of loss
+  let rateHtml = '', goalDateHtml = '';
+  if (rows.length >= 2) {
+    const first = rows[0];
+    const daySpan = Math.max(1, (new Date(current.date || rows[rows.length-1].date) - new Date(first.date)) / 86400000);
+    const realDaySpan = Math.max(1, (new Date(rows[rows.length-1].date) - new Date(rows[0].date)) / 86400000);
+    const weeklyRate = lost / realDaySpan * 7;
+    if (weeklyRate > 0) {
+      rateHtml = `<span style="font-size:.78rem;color:var(--text-muted)">Rate: <strong>${weeklyRate.toFixed(2)} kg/week</strong></span>`;
+      const daysLeft = Math.round((current - goalW) / (weeklyRate / 7));
+      if (daysLeft > 0) {
+        const gd = new Date(); gd.setDate(gd.getDate() + daysLeft);
+        goalDateHtml = `<span style="font-size:.78rem;color:var(--text-muted)">Est. goal date: <strong>${gd.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'})}</strong> (~${daysLeft} days)</span>`;
+      }
+    }
+  }
+
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px">
+      <span style="font-size:.78rem"><strong>${startW.toFixed(1)} kg</strong> → <strong style="color:#10b981">${current.toFixed(1)} kg</strong> · Goal: <strong>${goalW.toFixed(1)} kg</strong></span>
+      ${rateHtml}
+      ${goalDateHtml}
+    </div>
+    <div style="background:var(--border);border-radius:8px;overflow:hidden;height:18px;position:relative">
+      <div style="height:100%;border-radius:8px;background:linear-gradient(90deg,#10b981,#d97706);width:${pct.toFixed(1)}%;transition:width .5s ease"></div>
+      <span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:.72rem;font-weight:700;color:#fff">${pct.toFixed(1)}%</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--text-muted);margin-top:4px">
+      <span>Start: ${startW.toFixed(1)} kg</span>
+      <span>Lost: ${lost.toFixed(1)} kg (${((Math.abs(lost)/startW)*100).toFixed(1)}% of start)</span>
+      <span>Goal: ${goalW.toFixed(1)} kg</span>
+    </div>`;
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function isChecked(v) { return v === 'TRUE' || v === true || v === 'true' || v === '1' || v === 1; }
+
+function normDate(v) {
+  if (!v) return '';
+  if (v instanceof Date) return localDs(v);
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  return isNaN(d) ? s : localDs(d);
+}
+
+function localDs(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function calcReportStreak(checkedSet) {
+  let streak = 0;
+  const d = new Date();
+  // If today not logged and not Sunday, step back to yesterday
+  if (!checkedSet.has(localDs(d)) && d.getDay() !== 0) d.setDate(d.getDate() - 1);
+  for (let guard = 0; guard < 365; guard++) {
+    const ds = localDs(d);
+    if (checkedSet.has(ds))   { streak++; d.setDate(d.getDate() - 1); } // logged — count it
+    else if (d.getDay() === 0){ d.setDate(d.getDate() - 1); continue; } // unlogged Sunday — free pass
+    else break;                                                           // unlogged weekday — stop
+  }
+  return streak;
+}
+</script>
+</body>
+</html>

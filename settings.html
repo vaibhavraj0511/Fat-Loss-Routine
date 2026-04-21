@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Fat Loss Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── Settings tabs ── */
+    .stg-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      width: fit-content;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .stg-tab {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: calc(var(--radius) - 2px);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .stg-tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(217,119,6,0.3);
+    }
+
+    /* ── Tab panels ── */
+    .stg-panel { display: none; }
+    .stg-panel.active { display: block; }
+
+    /* ── Section cards ── */
+    .stg-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stg-card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, #0d1f17 0%, #163d26 100%);
+    }
+    .stg-card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stg-card-body { padding: 20px; }
+
+    /* ── Field rows ── */
+    .stg-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .stg-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) {
+      .stg-grid-2, .stg-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .stg-field { display: flex; flex-direction: column; gap: 5px; }
+    .stg-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+    .stg-input, .stg-select {
+      padding: 9px 12px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      color: #1e293b;
+      font-size: 0.85rem;
+      transition: border-color 0.13s, box-shadow 0.13s;
+      width: 100%;
+    }
+    .stg-input:focus, .stg-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217,119,6,0.12);
+      background: #ffffff;
+    }
+    .stg-input::placeholder { color: #94a3b8; }
+    .stg-select option { background: #ffffff; color: #1e293b; }
+    .stg-input[readonly] {
+      background: #fef3c7;
+      border-color: rgba(217,119,6,0.3);
+      color: var(--accent);
+      font-weight: 700;
+      cursor: default;
+    }
+    .stg-hint { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Calculated badge ── */
+    .calc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(217,119,6,0.12);
+      color: var(--accent);
+    }
+
+    /* ── Summary row ── */
+    .stg-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 640px) { .stg-summary { grid-template-columns: repeat(2, 1fr); } }
+    .stg-sum-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .stg-sum-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .stg-sum-card.purple::before { background: #d97706; }
+    .stg-sum-card.green::before  { background: #10b981; }
+    .stg-sum-card.amber::before  { background: #f59e0b; }
+    .stg-sum-card.red::before    { background: #ef4444; }
+    .stg-sum-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stg-sum-val.purple { color: #d97706; }
+    .stg-sum-val.green  { color: #10b981; }
+    .stg-sum-val.amber  { color: #f59e0b; }
+    .stg-sum-val.red    { color: #ef4444; }
+    .stg-sum-label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
+
+    /* ── Meal split cards ── */
+    .meal-split-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 760px) { .meal-split-grid { grid-template-columns: repeat(2, 1fr); } }
+    .meal-split-card {
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .meal-split-icon { font-size: 1.4rem; margin-bottom: 6px; }
+    .meal-split-name { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px; }
+    .meal-split-cal { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+    .meal-split-pct { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
+    .meal-split-bar { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+    .meal-split-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.3s; }
+
+    /* ── Oil table ── */
+    .oil-table { width: 100%; border-collapse: collapse; }
+    .oil-table th {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .oil-table td { padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.82rem; }
+    .oil-table tfoot td { font-weight: 700; color: var(--accent); border-top: 1px solid var(--border); border-bottom: none; }
+    .oil-input {
+      padding: 6px 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      color: #1e293b;
+      font-size: 0.8rem;
+      width: 100%;
+    }
+    .oil-input:focus { outline: none; border-color: var(--accent); }
+
+    /* ── Strategy toggle ── */
+    .strategy-toggle {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .strategy-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.13s;
+      text-align: center;
+    }
+    .strategy-btn.active {
+      border-color: var(--accent);
+      background: rgba(217,119,6,0.1);
+      color: var(--accent);
+    }
+
+    /* ── Sticky save bar ── */
+    .stg-save-bar {
+      position: sticky;
+      bottom: 0;
+      background: var(--sidebar-bg);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 100;
+      margin: 0 -20px -20px;
+    }
+    .stg-save-hint { font-size: 0.75rem; color: var(--text-muted); }
+    .stg-save-status { font-size: 0.78rem; font-weight: 600; }
+
+    /* ── Deficit pills ── */
+    .deficit-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .deficit-pill {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.13s;
+    }
+    .deficit-pill.active {
+      border-color: var(--accent);
+      background: rgba(217,119,6,0.1);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center gap-2">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#d97706,#b45309);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(217,119,6,0.3)">🔥</div>
+      <div>
+        <div class="brand-name">Fat Loss Portal</div>
+        <div class="brand-sub">Track · Eat · Burn</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html" class="sidebar-link"><span class="s-icon">🏠</span> Dashboard</a>
+    <a href="meals.html" class="sidebar-link"><span class="s-icon">🍽️</span> Meal Planner</a>
+    <a href="fat-loss-tracker.html" class="sidebar-link"><span class="s-icon">📉</span> Fat Loss Tracker</a>
+    <a href="tracker.html" class="sidebar-link"><span class="s-icon">📅</span> GYM & Diet Tracker</a>
+    <a href="workout.html" class="sidebar-link"><span class="s-icon">💪</span> Workout Planner</a>
+    <a href="report.html" class="sidebar-link"><span class="s-icon">📊</span> Progress Report</a>
+    <div class="nav-section-label">Data</div>
+    <a href="food-database.html" class="sidebar-link"><span class="s-icon">🥗</span> Food Database</a>
+    <div class="nav-section-label">Config</div>
+    <a href="settings.html" class="sidebar-link active"><span class="s-icon">⚙️</span> Settings</a>
+  </nav>
+  <div class="sidebar-footer">Fat Loss Portal v1.0</div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title">⚙️ Settings</span>
+    </div>
+    <div class="topbar-right">
+      <span id="save-status" class="stg-save-status"></span>
+    </div>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div class="page-body">
+
+    <!-- Summary row -->
+    <div class="stg-summary">
+      <div class="stg-sum-card purple">
+        <div class="stg-sum-val purple" id="sum-calories">—</div>
+        <div class="stg-sum-label">Daily Calories</div>
+      </div>      <div class="stg-sum-card red">
+        <div class="stg-sum-val red" id="sum-protein">—</div>
+        <div class="stg-sum-label">Protein Target</div>
+      </div>
+      <div class="stg-sum-card amber">
+        <div class="stg-sum-val amber" id="sum-maintenance">—</div>
+        <div class="stg-sum-label">Maintenance</div>
+      </div>
+      <div class="stg-sum-card green">
+        <div class="stg-sum-val green" id="sum-deficit">—</div>
+        <div class="stg-sum-label">Deficit</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="stg-tabs">
+      <button class="stg-tab active" onclick="switchTab('profile', this)">👤 Profile</button>
+      <button class="stg-tab" onclick="switchTab('calories', this)">🔥 Calories</button>
+      <button class="stg-tab" onclick="switchTab('meals', this)">🍽️ Meal Split</button>
+      <button class="stg-tab" onclick="switchTab('oil', this)">🫙 Oil Usage</button>
+      <button class="stg-tab" onclick="switchTab('app', this)">🎨 App</button>
+    </div>
+
+    <!-- ── TAB: Profile ── -->
+    <div class="stg-panel active" id="panel-profile">
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">⚖️ Body Profile</span>
+        </div>
+        <div class="stg-card-body">
+          <div class="stg-grid-3">
+            <div class="stg-field">
+              <label class="stg-label">Current Body Weight (kg)</label>
+              <input type="number" id="s-weight" class="stg-input" step="0.1" placeholder="e.g. 88"
+                oninput="recalcAll()" />
+              <span class="stg-hint">Used to calculate protein & maintenance calories</span>
+            </div>
+            <div class="stg-field">
+              <label class="stg-label">Height (cm)</label>
+              <input type="number" id="s-height" class="stg-input" step="0.5" placeholder="e.g. 175"
+                oninput="recalcAll()" />
+              <span class="stg-hint">Used for Mifflin-St Jeor TDEE & BMI</span>
+            </div>
+            <div class="stg-field">
+              <label class="stg-label">Age (years)</label>
+              <input type="number" id="s-age" class="stg-input" step="1" placeholder="e.g. 30"
+                oninput="recalcAll()" />
+              <span class="stg-hint">Used for accurate BMR calculation</span>
+            </div>
+            <div class="stg-field">
+              <label class="stg-label">Target / Healthy Weight (kg)</label>
+              <input type="number" id="s-target-weight" class="stg-input" step="0.1" placeholder="e.g. 75" />
+              <span class="stg-hint">As per BMI — for reference only</span>
+            </div>
+            <div class="stg-field">
+              <label class="stg-label">Gender</label>
+              <select id="s-gender" class="stg-select" onchange="recalcAll()">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <div class="stg-field">
+              <label class="stg-label">Maintenance Calories (kcal)</label>
+              <input type="number" id="s-maintenance" class="stg-input" readonly placeholder="Auto-calculated" />
+              <span class="stg-hint" id="maint-hint">Enter weight, height & age for Mifflin-St Jeor TDEE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">🏋️ Gym & Protein</span>
+        </div>
+        <div class="stg-card-body">
+          <div class="stg-grid-2" style="margin-bottom:16px">
+            <div class="stg-field">
+              <label class="stg-label">Gym Experience Level</label>
+              <select id="s-gym-level" class="stg-select" onchange="recalcProtein()">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate" selected>Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+            <div class="stg-field">
+              <label class="stg-label">Protein Intake Level</label>
+              <select id="s-protein-level" class="stg-select" onchange="recalcProtein()">
+                <option value="Low">Low (1.0g/kg)</option>
+                <option value="Moderate" selected>Moderate (1.3g/kg)</option>
+                <option value="High">High (1.6g/kg)</option>
+              </select>
+            </div>
+          </div>
+          <div class="stg-grid-2">
+            <div class="stg-field">
+              <label class="stg-label">Suggested Protein (g)</label>
+              <input type="number" id="s-protein-target" class="stg-input" readonly placeholder="Auto-calculated" />
+              <span class="stg-hint">Weight × multiplier based on level</span>
+            </div>
+            <div class="stg-field">
+              <label class="stg-label">Manual Protein Override (g)</label>
+              <input type="number" id="s-protein-manual" class="stg-input" placeholder="Leave blank to use auto" />
+              <span class="stg-hint">Optional — overrides the suggested value</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── TAB: Calories ── -->
+    <div class="stg-panel" id="panel-calories">
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">🔥 Calorie Strategy</span>
+        </div>
+        <div class="stg-card-body">
+          <div class="strategy-toggle">
+            <button class="strategy-btn active" id="strat-suggested" onclick="setStrategy('suggested')">
+              ⚡ Use Suggested<br><span style="font-size:0.65rem;font-weight:400;opacity:0.7">Auto from maintenance − deficit</span>
+            </button>
+            <button class="strategy-btn" id="strat-manual" onclick="setStrategy('manual')">
+              ✏️ Set Manually<br><span style="font-size:0.65rem;font-weight:400;opacity:0.7">Enter your own calorie target</span>
+            </button>
+          </div>
+          <input type="hidden" id="s-calorie-strategy" value="suggested" />
+
+          <div id="deficit-section">
+            <label class="stg-label" style="margin-bottom:8px">Calorie Deficit to Create</label>
+            <div class="deficit-pills">
+              <button class="deficit-pill" onclick="setDeficit(250, this)">250 kcal<br><span style="font-size:0.6rem;opacity:0.7">Mild</span></button>
+              <button class="deficit-pill" onclick="setDeficit(500, this)">500 kcal<br><span style="font-size:0.6rem;opacity:0.7">Moderate</span></button>
+              <button class="deficit-pill active" id="deficit-750" onclick="setDeficit(750, this)">750 kcal<br><span style="font-size:0.6rem;opacity:0.7">Aggressive</span></button>
+              <button class="deficit-pill" onclick="setDeficit(1000, this)">1000 kcal<br><span style="font-size:0.6rem;opacity:0.7">Very Aggressive</span></button>
+            </div>
+            <input type="hidden" id="s-deficit" value="750" />
+          </div>
+
+          <div style="margin-top:20px">
+            <div class="stg-field">
+              <label class="stg-label">Final Daily Calories (kcal)</label>
+              <input type="number" id="s-calories" class="stg-input" step="10" placeholder="e.g. 1200"
+                oninput="updateMealSplits(); updateSummary()" readonly />
+              <span class="stg-hint" id="cal-hint">Maintenance − Deficit − Oil Calories</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── TAB: Meal Split ── -->
+    <div class="stg-panel" id="panel-meals">
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">🍽️ Daily Calorie Distribution</span>
+          <span class="calc-badge" id="split-total-badge">— kcal total</span>
+        </div>
+        <div class="stg-card-body">
+          <div class="meal-split-grid">
+            <div class="meal-split-card">
+              <div class="meal-split-icon">🌅</div>
+              <div class="meal-split-name">Breakfast</div>
+              <div class="meal-split-cal" id="split-breakfast">—</div>
+              <div class="meal-split-pct">20% of daily</div>
+              <div class="meal-split-bar"><div class="meal-split-bar-fill" id="bar-breakfast" style="width:20%"></div></div>
+            </div>
+            <div class="meal-split-card">
+              <div class="meal-split-icon">🍱</div>
+              <div class="meal-split-name">Lunch</div>
+              <div class="meal-split-cal" id="split-lunch">—</div>
+              <div class="meal-split-pct">30% of daily</div>
+              <div class="meal-split-bar"><div class="meal-split-bar-fill" id="bar-lunch" style="width:30%;background:#10b981"></div></div>
+            </div>
+            <div class="meal-split-card">
+              <div class="meal-split-icon">🥜</div>
+              <div class="meal-split-name">Snack</div>
+              <div class="meal-split-cal" id="split-snack">—</div>
+              <div class="meal-split-pct">20% of daily</div>
+              <div class="meal-split-bar"><div class="meal-split-bar-fill" id="bar-snack" style="width:20%;background:#f59e0b"></div></div>
+            </div>
+            <div class="meal-split-card">
+              <div class="meal-split-icon">🌙</div>
+              <div class="meal-split-name">Dinner</div>
+              <div class="meal-split-cal" id="split-dinner">—</div>
+              <div class="meal-split-pct">30% of daily</div>
+              <div class="meal-split-bar"><div class="meal-split-bar-fill" id="bar-dinner" style="width:30%;background:#ef4444"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── TAB: Oil Usage ── -->
+    <div class="stg-panel" id="panel-oil">
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">🫙 Oil & Cooking Fat Usage</span>
+          <span class="calc-badge" id="oil-badge">0 kcal from oil</span>
+        </div>
+        <div class="stg-card-body">
+          <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px">
+            Track cooking oils/fats used throughout the day. These calories are subtracted from your daily target automatically.
+          </p>
+          <div style="overflow-x:auto">
+            <table class="oil-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th style="min-width:180px">Food</th>
+                  <th>Unit</th>
+                  <th style="width:80px">Qty</th>
+                  <th>Fats (g)</th>
+                  <th>Calories</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="oil-tbody"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="4" style="color:var(--text-muted);font-size:0.75rem">Total</td>
+                  <td id="oil-total-fats">0</td>
+                  <td id="oil-total-cal">0</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <button class="btn btn-sm btn-outline-accent mt-3" onclick="addOilRow()">+ Add Row</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── TAB: App ── -->
+    <div class="stg-panel" id="panel-app">
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">🎨 Appearance</span>
+        </div>
+        <div class="stg-card-body">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-size:0.85rem;font-weight:700;color:var(--text)">🌙 Dark Mode</div>
+              <div class="stg-hint">Switch to a dark colour scheme across all pages</div>
+            </div>
+            <label style="position:relative;display:inline-block;width:46px;height:26px;cursor:pointer">
+              <input type="checkbox" id="s-dark-mode" onchange="onDarkModeToggle(this)" style="opacity:0;width:0;height:0" />
+              <span id="dm-slider" style="position:absolute;inset:0;background:#ccc;border-radius:26px;transition:.3s">
+                <span style="position:absolute;content:'';height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;display:block" id="dm-knob"></span>
+              </span>
+            </label>
+          </div>
+          <div style="margin-top:16px">
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text);margin-bottom:4px">📊 Sheet Configuration</div>
+            <div class="stg-hint" style="margin-bottom:10px">Google Spreadsheet ID used for all data reads and writes</div>
+            <input type="text" id="s-sheet-id" class="stg-input" placeholder="Paste your Google Sheet ID here" />
+            <span class="stg-hint">Found in your sheet URL: .../spreadsheets/d/<strong>YOUR-ID-HERE</strong>/edit</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stg-card">
+        <div class="stg-card-header">
+          <span class="stg-card-title">🔔 Browser Notifications</span>
+        </div>
+        <div class="stg-card-body">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-size:0.85rem;font-weight:700;color:var(--text)">Daily Reminder</div>
+              <div class="stg-hint">Get a browser notification to log gym & diet each day</div>
+            </div>
+            <button class="btn btn-sm btn-outline-accent" onclick="requestNotifications()">Enable Notifications</button>
+          </div>
+          <div id="notif-status" style="font-size:0.75rem;margin-top:8px;color:var(--text-muted)"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sticky save bar -->
+    <div class="stg-save-bar">
+      <span class="stg-save-hint">Changes are saved to Google Sheets and local storage</span>
+      <div class="d-flex align-items-center gap-3">
+        <span id="save-status-bar" class="stg-save-status"></span>
+        <button class="btn btn-sm btn-primary-custom px-4" onclick="saveAllSettings()">💾 Save Settings</button>
+      </div>
+    </div>
+
+  </div><!-- /page-body -->
+</div><!-- /main-content -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+
+<script>
+// ── Sidebar ──────────────────────────────────────────────────
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// ── Tabs ─────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.stg-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.stg-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Strategy toggle ──────────────────────────────────────────
+function setStrategy(strategy) {
+  document.getElementById('s-calorie-strategy').value = strategy;
+  document.getElementById('strat-suggested').classList.toggle('active', strategy === 'suggested');
+  document.getElementById('strat-manual').classList.toggle('active', strategy === 'manual');
+  document.getElementById('deficit-section').style.display = strategy === 'suggested' ? '' : 'none';
+  const calInput = document.getElementById('s-calories');
+  if (strategy === 'suggested') {
+    calInput.readOnly = true;
+    document.getElementById('cal-hint').textContent = 'Maintenance − Deficit − Oil Calories';
+    recalcCalories();
+  } else {
+    calInput.readOnly = false;
+    document.getElementById('cal-hint').textContent = 'Enter your own daily calorie target';
+  }
+}
+
+// ── Deficit pills ────────────────────────────────────────────
+function setDeficit(val, btn) {
+  document.getElementById('s-deficit').value = val;
+  document.querySelectorAll('.deficit-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  recalcCalories();
+}
+
+// ── Protein multipliers ──────────────────────────────────────
+// Base by gym level + bonus by protein intake level
+const GYM_BASE   = { Beginner: 1.0, Intermediate: 1.3, Advanced: 1.6 };
+const PROT_BONUS = { Low: 0.0, Moderate: 0.25, High: 0.4 };
+
+function recalcAll() {
+  recalcMaintenance();
+  recalcProtein();
+  recalcCalories();
+}
+
+function recalcMaintenance() {
+  const w  = parseFloat(document.getElementById('s-weight').value)  || 0;
+  const h  = parseFloat(document.getElementById('s-height').value)  || 0;
+  const a  = parseFloat(document.getElementById('s-age').value)     || 0;
+  const g  = document.getElementById('s-gender').value;
+  const hint = document.getElementById('maint-hint');
+  let maint = 0;
+  if (w > 0 && h > 0 && a > 0) {
+    const bmr = g === 'Female'
+      ? 10*w + 6.25*h - 5*a - 161
+      : 10*w + 6.25*h - 5*a + 5;
+    maint = Math.round(bmr * 1.2);
+    if (hint) hint.textContent = 'Mifflin-St Jeor BMR × 1.2 (Sedentary baseline)';
+  } else if (w > 0) {
+    const mult = g === 'Female' ? 26 : 28;
+    maint = Math.round(w * mult);
+    if (hint) hint.textContent = 'Simple estimate (add height & age for accurate result)';
+  }
+  document.getElementById('s-maintenance').value = maint || '';
+  return maint;
+}
+
+function recalcProtein() {
+  const w         = parseFloat(document.getElementById('s-weight').value) || 0;
+  const gymLevel  = document.getElementById('s-gym-level').value  || 'Intermediate';
+  const protLevel = document.getElementById('s-protein-level').value || 'Moderate';
+  const base  = GYM_BASE[gymLevel]   ?? 1.3;
+  const bonus = PROT_BONUS[protLevel] ?? 0.25;
+  const mult  = base + bonus;
+  const prot  = w > 0 ? Math.round(w * mult) : 0;
+  document.getElementById('s-protein-target').value = prot || '';
+  const hintEl = document.querySelector('#s-protein-target + .stg-hint');
+  if (hintEl) hintEl.textContent = `Weight × ${mult.toFixed(2)}g/kg (${gymLevel} · ${protLevel})`;
+  updateSummary();
+  return prot;
+}
+
+function recalcCalories() {
+  const strategy = document.getElementById('s-calorie-strategy').value;
+  if (strategy !== 'suggested') { updateMealSplits(); updateSummary(); return; }
+  const maint = parseFloat(document.getElementById('s-maintenance').value) || 0;
+  const deficit = parseFloat(document.getElementById('s-deficit').value) || 750;
+  const oilCal = parseFloat(document.getElementById('oil-total-cal').textContent) || 0;
+  const cal = maint > 0 ? Math.max(800, maint - deficit - oilCal) : 0;
+  document.getElementById('s-calories').value = cal || '';
+  updateMealSplits();
+  updateSummary();
+}
+
+function updateMealSplits() {
+  const cal = parseFloat(document.getElementById('s-calories').value) || 0;
+  const splits = { breakfast: 0.20, lunch: 0.30, snack: 0.20, dinner: 0.30 };
+  Object.entries(splits).forEach(([meal, pct]) => {
+    const kcal = cal > 0 ? Math.round(cal * pct) : 0;
+    document.getElementById('split-' + meal).textContent = kcal ? kcal + ' kcal' : '—';
+    document.getElementById('bar-' + meal).style.width = (pct * 100) + '%';
+  });
+  document.getElementById('split-total-badge').textContent = cal ? cal + ' kcal total' : '— kcal total';
+}
+
+function updateSummary() {
+  const cal   = parseFloat(document.getElementById('s-calories').value) || 0;
+  const maint = parseFloat(document.getElementById('s-maintenance').value) || 0;
+  const prot  = parseFloat(document.getElementById('s-protein-manual').value) ||
+                parseFloat(document.getElementById('s-protein-target').value) || 0;
+  const deficit = maint && cal ? maint - cal : 0;
+  setVal('sum-calories',    cal   ? cal + ' kcal'  : '—');
+  setVal('sum-protein',     prot  ? prot + 'g'     : '—');
+  setVal('sum-maintenance', maint ? maint + ' kcal': '—');
+  setVal('sum-deficit',     deficit > 0 ? deficit + ' kcal' : '—');
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ── Food DB for oil typeahead ────────────────────────────────
+let _foodDB = [];
+async function loadFoodDB() {
+  const tabsToTry = ['FOOD DATABASE', 'Food Database', 'Sheet1'];
+  for (const tab of tabsToTry) {
+    try {
+      const rows = await readSheet(tab);
+      if (rows && rows.length > 1) {
+        const data = rows[0] && isNaN(parseFloat(rows[0][1])) ? rows.slice(1) : rows;
+        _foodDB = data
+          .filter(r => r[0] && r[0].trim().toLowerCase() !== 'food name')
+          .map(r => ({
+            name: r[0].trim(),
+            serving_size: parseFloat(r[1]) || 1,
+            serving_unit: r[2] || 'grams',
+            fats_g: parseFloat(r[5]) || 0,
+            calories_kcal: parseFloat(r[6]) || 0
+          }));
+        break;
+      }
+    } catch(e) {}
+  }
+}
+
+// ── Load settings ────────────────────────────────────────────
+function loadSettings(t) {
+  if (!t) return;
+  if (t.body_weight_kg)       document.getElementById('s-weight').value         = t.body_weight_kg;
+  if (t.height_cm)            document.getElementById('s-height').value          = t.height_cm;
+  if (t.age)                  document.getElementById('s-age').value             = t.age;
+  if (t.target_weight_kg)     document.getElementById('s-target-weight').value  = t.target_weight_kg;
+  if (t.gender)               document.getElementById('s-gender').value         = t.gender;
+  if (t.gym_level)            document.getElementById('s-gym-level').value      = t.gym_level;
+  if (t.protein_level)        document.getElementById('s-protein-level').value  = t.protein_level;
+  if (t.protein_manual)       document.getElementById('s-protein-manual').value = t.protein_manual;
+  if (t.calorie_strategy)     setStrategy(t.calorie_strategy);
+  if (t.calorie_deficit) {
+    document.getElementById('s-deficit').value = t.calorie_deficit;
+    document.querySelectorAll('.deficit-pill').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.deficit-pill').forEach(b => {
+      if (b.textContent.trim().startsWith(t.calorie_deficit)) b.classList.add('active');
+    });
+  }
+  if (t.daily_calorie_target) document.getElementById('s-calories').value = t.daily_calorie_target;
+  if (t.oil_rows && Array.isArray(t.oil_rows)) loadOilRows(t.oil_rows);
+  const sheetId = localStorage.getItem('fatLoss_sheetId');
+  if (sheetId) document.getElementById('s-sheet-id').value = sheetId;
+  const dmCb = document.getElementById('s-dark-mode');
+  if (dmCb) {
+    dmCb.checked = !!t.dark_mode;
+    updateDMSlider(!!t.dark_mode);
+  }
+  recalcAll();
+}
+
+// ── Oil rows ─────────────────────────────────────────────────
+function loadOilRows(rows) {
+  const tbody = document.getElementById('oil-tbody');
+  tbody.innerHTML = '';
+  (rows || []).forEach(r => addOilRow(r));
+  recalcOilTotals();
+}
+
+let _oilRowCount = 0;
+function addOilRow(data) {
+  const id = ++_oilRowCount;
+  const tbody = document.getElementById('oil-tbody');
+  const tr = document.createElement('tr');
+  tr.id = 'oil-row-' + id;
+  tr.innerHTML = `
+    <td style="color:var(--text-muted);font-size:0.75rem">${id}</td>
+    <td style="position:relative">
+      <input type="text" class="oil-input" id="oil-name-${id}" placeholder="Search food..."
+        value="${data ? data.name || '' : ''}"
+        oninput="showOilSuggestions(${id})" autocomplete="off" />
+      <div id="oil-sugg-${id}" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;z-index:200;max-height:160px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.12)"></div>
+    </td>
+    <td><input type="text" class="oil-input" id="oil-unit-${id}" value="${data ? data.unit || 'ml' : 'ml'}" style="width:60px" /></td>
+    <td><input type="number" class="oil-input" id="oil-qty-${id}" value="${data ? data.qty || '' : ''}" step="0.1" placeholder="0" oninput="recalcOil(${id})" style="width:70px" /></td>
+    <td id="oil-fats-${id}" style="color:#10b981;font-weight:600">0</td>
+    <td id="oil-cal-${id}"  style="color:var(--accent);font-weight:600">0</td>
+    <td><button onclick="removeOilRow(${id})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:0.85rem;padding:2px 6px">✕</button></td>`;
+  tbody.appendChild(tr);
+  if (data) recalcOil(id);
+}
+
+function removeOilRow(id) {
+  const row = document.getElementById('oil-row-' + id);
+  if (row) row.remove();
+  recalcOilTotals();
+  recalcCalories();
+}
+
+function showOilSuggestions(id) {
+  const q = (document.getElementById('oil-name-' + id).value || '').toLowerCase().trim();
+  const box = document.getElementById('oil-sugg-' + id);
+  if (!q || !_foodDB.length) { box.style.display = 'none'; return; }
+  const matches = _foodDB.filter(f => f.name.toLowerCase().includes(q)).slice(0, 8);
+  if (!matches.length) { box.style.display = 'none'; return; }
+  box.innerHTML = matches.map(f =>
+    `<div onclick="selectOilFood(${id},'${f.name.replace(/'/g,"\\'")}','${f.serving_unit}',${f.fats_g},${f.calories_kcal},${f.serving_size})"
+      style="padding:8px 12px;cursor:pointer;font-size:0.8rem;color:#1e293b;border-bottom:1px solid #f1f5f9"
+      onmouseover="this.style.background='#fef3c7'" onmouseout="this.style.background=''">${f.name} <span style="color:#94a3b8;font-size:0.7rem">${f.serving_size}${f.serving_unit}</span></div>`
+  ).join('');
+  box.style.display = 'block';
+}
+
+function hideOilSuggestions(id) {
+  setTimeout(() => {
+    const box = document.getElementById('oil-sugg-' + id);
+    if (box) box.style.display = 'none';
+  }, 200);
+}
+
+function selectOilFood(id, name, unit, fatsPerServing, calPerServing, servingSize) {
+  document.getElementById('oil-name-' + id).value = name;
+  document.getElementById('oil-unit-' + id).value = unit;
+  document.getElementById('oil-sugg-' + id).style.display = 'none';
+  // Store per-unit macros as data attributes
+  const row = document.getElementById('oil-row-' + id);
+  row.dataset.fatsPerUnit = fatsPerServing / servingSize;
+  row.dataset.calPerUnit  = calPerServing  / servingSize;
+  recalcOil(id);
+}
+
+function recalcOil(id) {
+  const row = document.getElementById('oil-row-' + id);
+  const qty = parseFloat(document.getElementById('oil-qty-' + id).value) || 0;
+  const fpu = parseFloat(row ? row.dataset.fatsPerUnit : 0) || 0;
+  const cpu = parseFloat(row ? row.dataset.calPerUnit  : 0) || 0;
+  const fats = (fpu * qty).toFixed(1);
+  const cal  = Math.round(cpu * qty);
+  document.getElementById('oil-fats-' + id).textContent = fats;
+  document.getElementById('oil-cal-'  + id).textContent = cal;
+  recalcOilTotals();
+  recalcCalories();
+}
+
+function recalcOilTotals() {
+  let totalFats = 0, totalCal = 0;
+  document.querySelectorAll('#oil-tbody tr').forEach(tr => {
+    const id = tr.id.replace('oil-row-', '');
+    totalFats += parseFloat(document.getElementById('oil-fats-' + id)?.textContent) || 0;
+    totalCal  += parseFloat(document.getElementById('oil-cal-'  + id)?.textContent) || 0;
+  });
+  document.getElementById('oil-total-fats').textContent = totalFats.toFixed(1);
+  document.getElementById('oil-total-cal').textContent  = Math.round(totalCal);
+  document.getElementById('oil-badge').textContent = Math.round(totalCal) + ' kcal from oil';
+}
+
+// ── Collect oil rows ─────────────────────────────────────────
+function collectOilRows() {
+  const rows = [];
+  document.querySelectorAll('#oil-tbody tr').forEach(tr => {
+    const id = tr.id.replace('oil-row-', '');
+    const name = document.getElementById('oil-name-' + id)?.value?.trim();
+    const unit = document.getElementById('oil-unit-' + id)?.value?.trim();
+    const qty  = parseFloat(document.getElementById('oil-qty-'  + id)?.value) || 0;
+    const row  = document.getElementById('oil-row-' + id);
+    if (name) rows.push({
+      name, unit, qty,
+      fatsPerUnit: parseFloat(row?.dataset.fatsPerUnit) || 0,
+      calPerUnit:  parseFloat(row?.dataset.calPerUnit)  || 0
+    });
+  });
+  return rows;
+}
+
+// ── Save all settings ────────────────────────────────────────
+async function saveAllSettings() {
+  const bar = document.getElementById('save-status-bar');
+  bar.textContent = '⏳ Saving...';
+  bar.style.color = 'var(--text-muted)';
+
+  const targets = {
+    body_weight_kg:       parseFloat(document.getElementById('s-weight').value)         || null,
+    height_cm:            parseFloat(document.getElementById('s-height').value)          || null,
+    age:                  parseFloat(document.getElementById('s-age').value)             || null,
+    target_weight_kg:     parseFloat(document.getElementById('s-target-weight').value)  || null,
+    gender:               document.getElementById('s-gender').value,
+    gym_level:            document.getElementById('s-gym-level').value,
+    protein_level:        document.getElementById('s-protein-level').value,
+    protein_manual:       parseFloat(document.getElementById('s-protein-manual').value) || null,
+    protein_target_g:     parseFloat(document.getElementById('s-protein-target').value) || null,
+    maintenance_calories: parseFloat(document.getElementById('s-maintenance').value)    || null,
+    calorie_strategy:     document.getElementById('s-calorie-strategy').value,
+    calorie_deficit:      parseFloat(document.getElementById('s-deficit').value)        || 750,
+    daily_calorie_target: parseFloat(document.getElementById('s-calories').value)       || null,
+    oil_rows:             collectOilRows(),
+    dark_mode:            document.getElementById('s-dark-mode')?.checked || false
+  };
+  const sheetIdVal = document.getElementById('s-sheet-id')?.value?.trim();
+  if (sheetIdVal) setSheetId(sheetIdVal);
+
+  try {
+    await saveSettingsToSheet(targets);
+    bar.textContent = '✅ Saved successfully';
+    bar.style.color = '#10b981';
+    setTimeout(() => { bar.textContent = ''; }, 3000);
+  } catch (e) {
+    bar.textContent = '❌ Save failed: ' + e.message;
+    bar.style.color = '#ef4444';
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  // Load food DB for oil typeahead
+  loadFoodDB();
+
+  // Load settings: try sheet first, fall back to localStorage
+  let targets = null;
+  try { targets = await loadSettingsFromSheet(); } catch(e) {}
+  if (!targets) targets = getMacroTargets();
+  loadSettings(targets);
+
+  // Live recalc on any input change
+  document.addEventListener('change', e => {
+    const id = e.target?.id || '';
+    if (['s-weight','s-height','s-age','s-gender','s-activity','s-gym-level','s-protein-level','s-protein-manual'].includes(id)) recalcAll();
+    if (id === 's-calories') { updateMealSplits(); updateSummary(); }
+  });
+});
+
+function onDarkModeToggle(cb) {
+  updateDMSlider(cb.checked);
+  const m = getMacroTargets();
+  m.dark_mode = cb.checked;
+  saveMacroTargets(m);
+  applyDarkMode();
+}
+
+function updateDMSlider(on) {
+  const slider = document.getElementById('dm-slider');
+  const knob   = document.getElementById('dm-knob');
+  if (!slider || !knob) return;
+  slider.style.background = on ? '#d97706' : '#ccc';
+  knob.style.transform    = on ? 'translateX(20px)' : 'translateX(0)';
+}
+
+function requestNotifications() {
+  if (!('Notification' in window)) {
+    document.getElementById('notif-status').textContent = '❌ Notifications not supported in this browser';
+    return;
+  }
+  Notification.requestPermission().then(p => {
+    const el = document.getElementById('notif-status');
+    if (p === 'granted') {
+      el.textContent = '✅ Notifications enabled!';
+      el.style.color = '#10b981';
+    } else {
+      el.textContent = '❌ Permission denied';
+      el.style.color = '#ef4444';
+    }
+  });
+}
+</script>
+</body>
+</html>

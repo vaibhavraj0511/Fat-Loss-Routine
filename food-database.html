@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Database — Fat Loss Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── Toolbar ── */
+    .fdb-toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:18px; }
+    .fdb-search-wrap { position:relative; flex:1; min-width:200px; }
+    .fdb-search-wrap .search-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:0.85rem; color:var(--text-muted); pointer-events:none; }
+    .fdb-search { width:100%; padding:8px 12px 8px 32px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text-dark); font-size:0.85rem; }
+    .fdb-search:focus { outline:none; border-color:var(--accent); }
+    .fdb-search::placeholder { color:var(--text-muted); }
+    .fdb-sort { padding:7px 10px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text-muted); font-size:0.78rem; cursor:pointer; }
+    .fdb-sort:focus { outline:none; border-color:var(--accent); }
+
+    /* ── Category pills ── */
+    .fdb-cats { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+    .fdb-cat { font-size:0.72rem; font-weight:700; padding:5px 13px; border-radius:20px; border:1.5px solid var(--border); background:transparent; color:var(--text-muted); cursor:pointer; transition:all 0.13s; }
+    .fdb-cat:hover { border-color:var(--accent); color:var(--accent); }
+    .fdb-cat.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+    /* ── Stats bar ── */
+    .fdb-stats { display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+    .fdb-stat-pill { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:10px 16px; display:flex; align-items:center; gap:8px; font-size:0.78rem; }
+    .fdb-stat-pill .val { font-size:1.1rem; font-weight:800; color:var(--accent); line-height:1; }
+    .fdb-stat-pill .lbl { color:var(--text-muted); font-weight:600; }
+
+    /* ── Food cards grid ── */
+    .fdb-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
+    .food-card { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:14px; position:relative; transition:border-color 0.15s, box-shadow 0.15s; overflow:hidden; }
+    .food-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent); opacity:0; transition:opacity 0.15s; }
+    .food-card:hover { border-color:var(--accent); box-shadow:0 4px 16px rgba(217,119,6,0.12); }
+    .food-card:hover::before { opacity:1; }
+    .food-card-name { font-size:0.88rem; font-weight:700; color:var(--text-dark); margin-bottom:4px; line-height:1.3; }
+    .food-card-serving { font-size:0.7rem; color:var(--text-muted); margin-bottom:10px; }
+    .food-card-macros { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:10px; }
+    .macro-pill { text-align:center; padding:5px 4px; border-radius:6px; font-size:0.65rem; font-weight:700; }
+    .macro-pill .mp-val { font-size:0.82rem; font-weight:800; display:block; line-height:1.1; }
+    .macro-pill .mp-lbl { font-size:0.58rem; text-transform:uppercase; letter-spacing:0.05em; opacity:0.8; }
+    .macro-pill.cal  { background:rgba(217,119,6,0.12); color:#d97706; }
+    .macro-pill.prot { background:rgba(239,68,68,0.10);  color:#ef4444; }
+    .macro-pill.carb { background:rgba(245,158,11,0.12); color:#f59e0b; }
+    .macro-pill.fat  { background:rgba(16,185,129,0.10); color:#10b981; }
+    .food-card-actions { display:flex; gap:6px; }
+    .fdb-btn { flex:1; font-size:0.7rem; font-weight:600; padding:5px 8px; border-radius:6px; border:1.5px solid var(--border); background:transparent; color:var(--text-muted); cursor:pointer; transition:all 0.12s; }
+    .fdb-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(217,119,6,0.06); }
+    .fdb-btn.del:hover { border-color:#ef4444; color:#ef4444; background:rgba(239,68,68,0.06); }
+
+    /* ── Empty state ── */
+    .fdb-empty { grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--text-muted); }
+    .fdb-empty-icon { font-size:3rem; margin-bottom:12px; opacity:0.4; }
+    .fdb-empty-text { font-size:0.9rem; font-weight:600; }
+
+    /* ── Pagination ── */
+    .fdb-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+    .pg-btn {
+      min-width: 36px; height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.13s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pg-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: rgba(217,119,6,0.06); }
+    .pg-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(217,119,6,0.3); }
+    .pg-btn:disabled { opacity: 0.35; cursor: default; }
+    .pg-btn.pg-ellipsis { cursor: default; border-color: transparent; background: transparent; }
+    .pg-info { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; padding: 0 8px; }
+    .pg-size-select {
+      padding: 5px 8px;
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .pg-size-select:focus { outline: none; border-color: var(--accent); }
+
+    /* ════════════════════════════════════════
+       CUSTOM MODAL (replaces browser confirm)
+    ════════════════════════════════════════ */
+    .cmodal-backdrop {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,0.6);
+      backdrop-filter:blur(3px);
+      z-index:2000;
+      display:flex; align-items:center; justify-content:center;
+      opacity:0; pointer-events:none;
+      transition:opacity 0.18s;
+    }
+    .cmodal-backdrop.show { opacity:1; pointer-events:all; }
+    .cmodal {
+      background:var(--card-bg);
+      border:1px solid var(--border);
+      border-radius:16px;
+      width:380px; max-width:92vw;
+      box-shadow:0 20px 60px rgba(0,0,0,0.4);
+      transform:scale(0.92) translateY(10px);
+      transition:transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+      overflow:hidden;
+    }
+    .cmodal-backdrop.show .cmodal { transform:scale(1) translateY(0); }
+    .cmodal-icon-wrap {
+      display:flex; align-items:center; justify-content:center;
+      padding:28px 24px 0;
+    }
+    .cmodal-icon {
+      width:56px; height:56px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.6rem;
+    }
+    .cmodal-icon.danger  { background:rgba(239,68,68,0.12); }
+    .cmodal-icon.warning { background:rgba(245,158,11,0.12); }
+    .cmodal-icon.info    { background:rgba(217,119,6,0.12); }
+    .cmodal-body { padding:16px 24px 20px; text-align:center; }
+    .cmodal-title { font-size:1rem; font-weight:800; color:var(--text-dark); margin-bottom:6px; }
+    .cmodal-msg { font-size:0.82rem; color:var(--text-muted); line-height:1.5; }
+    .cmodal-footer { padding:0 24px 24px; display:flex; gap:10px; }
+    .cmodal-btn {
+      flex:1; padding:10px; border-radius:10px; font-size:0.85rem; font-weight:700;
+      border:none; cursor:pointer; transition:all 0.13s;
+    }
+    .cmodal-btn.cancel { background:var(--border); color:var(--text-muted); }
+    .cmodal-btn.cancel:hover { background:rgba(255,255,255,0.08); color:var(--text-dark); }
+    .cmodal-btn.confirm-danger { background:#ef4444; color:#fff; }
+    .cmodal-btn.confirm-danger:hover { background:#dc2626; }
+    .cmodal-btn.confirm-info { background:var(--accent); color:#fff; }
+    .cmodal-btn.confirm-info:hover { background:#5b52e0; }
+
+    /* ════════════════════════════════════════
+       ADD / EDIT FOOD MODAL
+    ════════════════════════════════════════ */
+    .food-modal-backdrop {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,0.6);
+      backdrop-filter:blur(3px);
+      z-index:1900;
+      display:flex; align-items:center; justify-content:center;
+      opacity:0; pointer-events:none;
+      transition:opacity 0.18s;
+      padding:16px;
+    }
+    .food-modal-backdrop.show { opacity:1; pointer-events:all; }
+    .food-modal {
+      background:#ffffff;
+      border:1px solid #e2e8f0;
+      border-radius:18px;
+      width:520px; max-width:100%;
+      max-height:90vh;
+      box-shadow:0 24px 80px rgba(0,0,0,0.6);
+      transform:scale(0.94) translateY(16px);
+      transition:transform 0.22s cubic-bezier(0.34,1.4,0.64,1);
+      display:flex; flex-direction:column;
+      overflow:hidden;
+    }
+    .food-modal-backdrop.show .food-modal { transform:scale(1) translateY(0); }
+
+    /* Modal header */
+    .fm-header {
+      padding:20px 24px 16px;
+      border-bottom:1px solid #e2e8f0;
+      display:flex; align-items:center; gap:12px;
+      flex-shrink:0;
+      background:#ffffff;
+    }
+    .fm-header-icon {
+      width:40px; height:40px; border-radius:10px;
+      background:linear-gradient(135deg,#d97706,#b45309);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.1rem; flex-shrink:0;
+      box-shadow:0 4px 12px rgba(217,119,6,0.3);
+    }
+    .fm-header-text { flex:1; }
+    .fm-title { font-size:1rem; font-weight:800; color:#1e293b; line-height:1.2; }
+    .fm-subtitle { font-size:0.72rem; color:#64748b; margin-top:2px; }
+    .fm-close { background:none; border:none; color:#94a3b8; font-size:1.1rem; cursor:pointer; padding:4px 8px; border-radius:6px; transition:all 0.12s; }
+    .fm-close:hover { background:#f1f5f9; color:#1e293b; }
+
+    /* Modal body */
+    .fm-body { padding:20px 24px; overflow-y:auto; flex:1; background:#f8fafc; }
+    .fm-divider { border:none; border-top:1px solid #e2e8f0; margin:16px 0; }
+    .fm-footer {
+      padding:14px 24px 20px;
+      border-top:1px solid #e2e8f0;
+      display:flex; gap:10px;
+      flex-shrink:0;
+      background:#ffffff;
+    }
+    .fm-field { margin-bottom:14px; }
+    .fm-label {
+      display:block; font-size:0.68rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:0.07em;
+      color:#64748b; margin-bottom:5px;
+    }
+    .fm-input, .fm-select {
+      width:100%; padding:10px 12px;
+      background:#ffffff;
+      border:1.5px solid #e2e8f0;
+      border-radius:10px;
+      color:#1e293b;
+      font-size:0.88rem;
+      transition:border-color 0.13s, box-shadow 0.13s;
+    }
+    .fm-input:focus, .fm-select:focus {
+      outline:none;
+      border-color:var(--accent);
+      box-shadow:0 0 0 3px rgba(217,119,6,0.12);
+      background:#ffffff;
+    }
+    .fm-input::placeholder { color:#94a3b8; }
+    .fm-select option { background:#ffffff; color:#1e293b; }
+
+    /* Serving row */
+    .fm-serving-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+    /* Macro row */
+    .fm-macro-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+
+    /* Field groups */
+    .fm-preview {
+      background:linear-gradient(135deg, #fef3c7, #f0fdf4);
+      border:1px solid #fde68a;
+      border-radius:12px;
+      padding:14px 16px;
+      margin-top:4px;
+    }
+    .fm-preview-label { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:#d97706; margin-bottom:10px; }
+    .fm-preview-macros { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+    .fm-prev-pill { text-align:center; padding:8px 4px; border-radius:8px; }
+    .fm-prev-pill .pv { font-size:0.95rem; font-weight:800; display:block; line-height:1; }
+    .fm-prev-pill .pl { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.05em; margin-top:3px; opacity:0.75; }
+    .fm-prev-pill.cal  { background:rgba(217,119,6,0.12); color:#d97706; }
+    .fm-prev-pill.prot { background:rgba(239,68,68,0.10);  color:#ef4444; }
+    .fm-prev-pill.carb { background:rgba(245,158,11,0.12); color:#f59e0b; }
+    .fm-prev-pill.fat  { background:rgba(16,185,129,0.10); color:#10b981; }
+
+    .fm-btn-save {
+      flex:1; padding:11px; border-radius:10px;
+      background:linear-gradient(135deg,#d97706,#b45309);
+      color:#fff; font-size:0.88rem; font-weight:700;
+      border:none; cursor:pointer;
+      box-shadow:0 4px 14px rgba(217,119,6,0.3);
+      transition:all 0.13s;
+    }
+    .fm-btn-save:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(217,119,6,0.4); }
+    .fm-btn-cancel {
+      padding:11px 20px; border-radius:10px;
+      background:#f1f5f9; color:#64748b;
+      font-size:0.88rem; font-weight:600;
+      border:1.5px solid #e2e8f0; cursor:pointer;
+      transition:all 0.13s;
+    }
+    .fm-btn-cancel:hover { border-color:var(--accent); color:var(--accent); background:#fef3c7; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center gap-2">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#d97706,#b45309);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(217,119,6,0.3)">🔥</div>
+      <div>
+        <div class="brand-name">Fat Loss Portal</div>
+        <div class="brand-sub">Track · Eat · Burn</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html" class="sidebar-link"><span class="s-icon">🏠</span> Dashboard</a>
+    <a href="meals.html" class="sidebar-link"><span class="s-icon">🍽️</span> Meal Planner</a>
+    <a href="fat-loss-tracker.html" class="sidebar-link"><span class="s-icon">📉</span> Fat Loss Tracker</a>
+    <a href="tracker.html" class="sidebar-link"><span class="s-icon">📅</span> GYM & Diet Tracker</a>
+    <a href="workout.html" class="sidebar-link"><span class="s-icon">💪</span> Workout Planner</a>
+    <a href="report.html" class="sidebar-link"><span class="s-icon">📊</span> Progress Report</a>
+    <div class="nav-section-label">Data</div>
+    <a href="food-database.html" class="sidebar-link active"><span class="s-icon">🥗</span> Food Database</a>
+    <div class="nav-section-label">Config</div>
+    <a href="settings.html" class="sidebar-link"><span class="s-icon">⚙️</span> Settings</a>
+  </nav>
+  <div class="sidebar-footer">Fat Loss Portal v1.0</div>
+</aside>
+
+<!-- ══════════════════════════════════════════
+     CUSTOM CONFIRM MODAL
+══════════════════════════════════════════ -->
+<div class="cmodal-backdrop" id="cmodal-backdrop">
+  <div class="cmodal">
+    <div class="cmodal-icon-wrap">
+      <div class="cmodal-icon" id="cmodal-icon">⚠️</div>
+    </div>
+    <div class="cmodal-body">
+      <div class="cmodal-title" id="cmodal-title">Are you sure?</div>
+      <div class="cmodal-msg"   id="cmodal-msg"></div>
+    </div>
+    <div class="cmodal-footer">
+      <button class="cmodal-btn cancel"  id="cmodal-cancel">Cancel</button>
+      <button class="cmodal-btn confirm-danger" id="cmodal-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ADD / EDIT FOOD MODAL
+══════════════════════════════════════════ -->
+<div class="food-modal-backdrop" id="food-modal-backdrop">
+  <div class="food-modal">
+    <div class="fm-header">
+      <div class="fm-header-icon" id="fm-icon">🥗</div>
+      <div class="fm-header-text">
+        <div class="fm-title" id="fm-title">Add Food Item</div>
+        <div class="fm-subtitle" id="fm-subtitle">Fill in the nutritional details below</div>
+      </div>
+      <button class="fm-close" onclick="closeFoodModal()">✕</button>
+    </div>
+
+    <div class="fm-body">
+      <input type="hidden" id="f-edit-index" value="" />
+
+      <!-- Food name -->
+      <div class="fm-field">
+        <label class="fm-label">Food Name *</label>
+        <input type="text" id="f-name" class="fm-input" placeholder="e.g. Brown Rice (Cooked)" />
+      </div>
+
+      <!-- Serving -->
+      <div class="fm-serving-row">
+        <div class="fm-field">
+          <label class="fm-label">Serving Size *</label>
+          <input type="number" id="f-size" class="fm-input" step="0.1" placeholder="100" />
+        </div>
+        <div class="fm-field">
+          <label class="fm-label">Unit</label>
+          <select id="f-unit" class="fm-select">
+            <option value="grams">grams</option>
+            <option value="ml">ml</option>
+            <option value="cup">cup</option>
+            <option value="tbsp">tbsp</option>
+            <option value="unit">unit</option>
+            <option value="pcs">pcs</option>
+            <option value="tablet">tablet</option>
+            <option value="capsule">capsule</option>
+            <option value="mg">mg</option>
+          </select>
+        </div>
+      </div>
+
+      <hr class="fm-divider" />
+
+      <!-- Macros -->
+      <div class="fm-macro-row">
+        <div class="fm-field">
+          <label class="fm-label">Protein (g)</label>
+          <input type="number" id="f-protein" class="fm-input" step="0.1" placeholder="0" oninput="autoCalcCalories()" />
+        </div>
+        <div class="fm-field">
+          <label class="fm-label">Carbs (g)</label>
+          <input type="number" id="f-carbs" class="fm-input" step="0.1" placeholder="0" oninput="autoCalcCalories()" />
+        </div>
+        <div class="fm-field">
+          <label class="fm-label">Fats (g)</label>
+          <input type="number" id="f-fats" class="fm-input" step="0.1" placeholder="0" oninput="autoCalcCalories()" />
+        </div>
+      </div>
+
+      <!-- Calories override -->
+      <div class="fm-field">
+        <label class="fm-label">Calories (kcal) — auto-calculated, override if needed</label>
+        <input type="number" id="f-calories" class="fm-input" step="0.1" placeholder="Auto" />
+      </div>
+
+      <!-- Live preview -->
+      <div class="fm-preview">
+        <div class="fm-preview-label">📊 Live Macro Preview</div>
+        <div class="fm-preview-macros">
+          <div class="fm-prev-pill cal" ><span class="pv" id="prev-cal">0</span><span class="pl">kcal</span></div>
+          <div class="fm-prev-pill prot"><span class="pv" id="prev-p">0g</span><span class="pl">protein</span></div>
+          <div class="fm-prev-pill carb"><span class="pv" id="prev-c">0g</span><span class="pl">carbs</span></div>
+          <div class="fm-prev-pill fat" ><span class="pv" id="prev-f">0g</span><span class="pl">fats</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fm-footer">
+      <button class="fm-btn-cancel" onclick="closeFoodModal()">Cancel</button>
+      <button class="fm-btn-save" id="fm-save-btn" onclick="saveFoodItem()">💾 Save to Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title">🥗 Food Database</span>
+    </div>
+    <div class="topbar-right">
+      <button class="dark-toggle-btn" onclick="onFdbDarkToggle(this)" id="fdb-dark-btn">🌙 Dark</button>
+      <button class="btn btn-sm btn-outline-secondary me-2" onclick="confirmLoadDefaults()">📥 Defaults</button>
+      <button class="btn btn-sm btn-primary-custom" onclick="openFoodModal()">➕ Add Food</button>
+    </div>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div class="page-body">
+    <!-- Stats bar -->
+    <div class="fdb-stats">
+      <div class="fdb-stat-pill">
+        <div><div class="val" id="stat-total">0</div><div class="lbl">Total Foods</div></div>
+      </div>
+      <div class="fdb-stat-pill">
+        <div><div class="val" id="stat-avg-cal" style="color:#f59e0b">0</div><div class="lbl">Avg Calories</div></div>
+      </div>
+      <div class="fdb-stat-pill">
+        <div><div class="val" id="stat-avg-prot" style="color:#ef4444">0g</div><div class="lbl">Avg Protein</div></div>
+      </div>
+      <div class="fdb-stat-pill" style="margin-left:auto">
+        <span id="stat-showing" style="font-size:0.75rem;color:var(--text-muted);font-weight:600">Showing all</span>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="fdb-toolbar">
+      <div class="fdb-search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-food" class="fdb-search" placeholder="Search foods..." oninput="onSearch()" />
+      </div>
+      <select class="fdb-sort" id="sort-select" onchange="currentPage=1;renderCards()">
+        <option value="name">Sort: A–Z</option>
+        <option value="name-desc">Sort: Z–A</option>
+        <option value="cal-desc">Highest Calories</option>
+        <option value="cal-asc">Lowest Calories</option>
+        <option value="prot-desc">Highest Protein</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" onclick="loadFoodList()" title="Refresh">🔄</button>
+    </div>
+
+    <!-- Category pills -->
+    <div class="fdb-cats">
+      <button class="fdb-cat active" onclick="setCategory('all',this)">All</button>
+      <button class="fdb-cat" onclick="setCategory('high-protein',this)">🥩 High Protein</button>
+      <button class="fdb-cat" onclick="setCategory('low-cal',this)">🥦 Low Calorie</button>
+      <button class="fdb-cat" onclick="setCategory('high-carb',this)">🍚 High Carb</button>
+      <button class="fdb-cat" onclick="setCategory('high-fat',this)">🥑 High Fat</button>
+    </div>
+
+    <!-- Cards grid -->
+    <div class="fdb-grid" id="fdb-grid">
+      <div class="fdb-empty">
+        <div class="fdb-empty-icon">🥗</div>
+        <div class="fdb-empty-text">Loading food database...</div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="fdb-pagination" id="fdb-pagination"></div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function onFdbDarkToggle(btn) {
+  const isDark = toggleDarkMode();
+  btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('fdb-dark-btn');
+  if (btn) btn.textContent = getMacroTargets().dark_mode ? '☀️ Light' : '🌙 Dark';
+});
+
+// ══════════════════════════════════════════
+// CUSTOM CONFIRM MODAL
+// ══════════════════════════════════════════
+let _confirmResolve = null;
+
+function showConfirm({ title, msg, icon = '⚠️', iconClass = 'danger', confirmText = 'Confirm', confirmClass = 'confirm-danger' }) {
+  return new Promise(resolve => {
+    _confirmResolve = resolve;
+    document.getElementById('cmodal-title').textContent   = title;
+    document.getElementById('cmodal-msg').textContent     = msg;
+    document.getElementById('cmodal-icon').textContent    = icon;
+    document.getElementById('cmodal-icon').className      = `cmodal-icon ${iconClass}`;
+    const confirmBtn = document.getElementById('cmodal-confirm');
+    confirmBtn.textContent  = confirmText;
+    confirmBtn.className    = `cmodal-btn ${confirmClass}`;
+    document.getElementById('cmodal-backdrop').classList.add('show');
+  });
+}
+
+document.getElementById('cmodal-confirm').addEventListener('click', () => {
+  document.getElementById('cmodal-backdrop').classList.remove('show');
+  if (_confirmResolve) { _confirmResolve(true); _confirmResolve = null; }
+});
+document.getElementById('cmodal-cancel').addEventListener('click', () => {
+  document.getElementById('cmodal-backdrop').classList.remove('show');
+  if (_confirmResolve) { _confirmResolve(false); _confirmResolve = null; }
+});
+document.getElementById('cmodal-backdrop').addEventListener('click', e => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('cmodal-backdrop').classList.remove('show');
+    if (_confirmResolve) { _confirmResolve(false); _confirmResolve = null; }
+  }
+});
+
+// ══════════════════════════════════════════
+// ADD / EDIT FOOD MODAL
+// ══════════════════════════════════════════
+function openFoodModal(editIndex) {
+  if (editIndex === undefined) {
+    clearForm();
+    document.getElementById('fm-title').textContent    = 'Add Food Item';
+    document.getElementById('fm-subtitle').textContent = 'Fill in the nutritional details below';
+    document.getElementById('fm-icon').textContent     = '🥗';
+    document.getElementById('fm-save-btn').textContent = '💾 Save to Sheet';
+    document.getElementById('f-edit-index').value      = '';
+  }
+  document.getElementById('food-modal-backdrop').classList.add('show');
+  setTimeout(() => document.getElementById('f-name').focus(), 220);
+}
+
+function closeFoodModal() {
+  document.getElementById('food-modal-backdrop').classList.remove('show');
+}
+
+document.getElementById('food-modal-backdrop').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeFoodModal();
+});
+
+// ── Auto-calc calories ────────────────────────────────────────
+function autoCalcCalories() {
+  const p   = parseFloat(document.getElementById('f-protein').value) || 0;
+  const c   = parseFloat(document.getElementById('f-carbs').value)   || 0;
+  const f   = parseFloat(document.getElementById('f-fats').value)    || 0;
+  const cal = (p * 4) + (c * 4) + (f * 9);
+  document.getElementById('f-calories').value        = cal > 0 ? cal.toFixed(1) : '';
+  document.getElementById('prev-cal').textContent    = cal.toFixed(0);
+  document.getElementById('prev-p').textContent      = p.toFixed(1) + 'g';
+  document.getElementById('prev-c').textContent      = c.toFixed(1) + 'g';
+  document.getElementById('prev-f').textContent      = f.toFixed(1) + 'g';
+}
+
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const DEFAULT_FOODS = [
+  ['Almonds',28,'grams',6.0,6.0,14.0,174.0],['Any Home Made Sabji',100,'grams',2.0,15.0,4.0,104.0],
+  ['Apple',100,'grams',0.6,20.0,0.2,84.2],['Banana',100,'grams',0.5,18.0,0.3,76.7],
+  ['Beetroot Juice',200,'ml',1.5,15.0,0.1,66.9],['Besan',100,'grams',22.0,58.0,7.0,383.0],
+  ['Black Coffee',1,'cup',0.0,0.0,0.0,0.0],['Broccoli',90,'grams',2.5,6.0,0.5,38.5],
+  ['Brown Bread',1,'unit',2.0,12.5,0.5,62.5],['Brown Rice (Cooked)',100,'grams',2.6,23.0,1.0,111.4],
+  ['Butter',15,'grams',0.0,0.0,12.0,108.0],['Cashew',28,'grams',5.0,9.0,12.0,164.0],
+  ['Chicken Breast',100,'grams',31.0,0.0,3.6,165.0],['Egg (Whole)',1,'unit',6.0,0.6,5.0,72.0],
+  ['Egg White',1,'unit',3.6,0.2,0.0,17.0],['Oats',100,'grams',17.0,66.0,7.0,389.0],
+  ['Paneer',100,'grams',18.0,1.2,20.0,265.0],['Milk (Full Fat)',200,'ml',6.4,9.6,6.4,124.0],
+  ['Milk (Skimmed)',200,'ml',6.8,9.6,0.4,70.0],['Dal (Cooked)',100,'grams',9.0,20.0,0.4,116.0],
+  ['Roti (Wheat)',1,'unit',3.0,18.0,0.5,90.0],['Sweet Potato',100,'grams',1.6,20.0,0.1,86.0],
+  ['Whey Protein Isolate',30,'grams',25.0,2.0,0.5,113.0],['Oil',15,'ml',0.0,0.0,14.0,126.0],
+  ['Ghee',15,'ml',0.0,0.0,15.0,135.0],['Curd (Low Fat)',100,'grams',4.0,4.0,1.5,45.0],
+  ['Peanut Butter',32,'grams',8.0,6.0,16.0,200.0],['Banana (Small)',80,'grams',0.4,14.4,0.2,61.4],
+  ['Watermelon',100,'grams',0.6,7.6,0.2,30.0],['Cucumber',100,'grams',0.7,3.6,0.1,16.0],
+];
+
+let allFoods = [];
+let activeCategory = 'all';
+let currentPage = 1;
+let pageSize = 12;
+
+document.addEventListener('DOMContentLoaded', () => { loadFoodList(); });
+
+// ── Load food list ────────────────────────────────────────────
+async function loadFoodList() {
+  const tabsToTry = ['FOOD DATABASE', 'Food Database', 'Sheet1'];
+  let rows = null;
+  for (const tab of tabsToTry) {
+    try { rows = await readSheet(tab); if (rows && rows.length > 0) break; } catch(e) {}
+  }
+  if (!rows || rows.length === 0) { allFoods = []; renderCards(); return; }
+  const hasHeader = rows[0] && isNaN(parseFloat(rows[0][1]));
+  const dataRows = hasHeader ? rows.slice(1) : rows;
+  const headerOffset = hasHeader ? 2 : 1; // sheet row = index + headerOffset
+  allFoods = dataRows
+    .map((r, i) => ({ _rawIndex: i, r }))
+    .filter(({ r }) => r[0] && r[0].trim() && r[0].trim().toLowerCase() !== 'food name')
+    .map(({ _rawIndex, r }) => ({
+      index: _rawIndex + headerOffset, name: r[0].trim(),
+      serving_size: parseFloat(r[1]) || 1, serving_unit: r[2] || '',
+      protein_g: parseFloat(r[3]) || 0, carbs_g: parseFloat(r[4]) || 0,
+      fats_g: parseFloat(r[5]) || 0, calories_kcal: parseFloat(r[6]) || 0
+    }));
+  updateStats(); renderCards();
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = allFoods.length;
+  if (!allFoods.length) return;
+  const avgCal  = allFoods.reduce((s,f) => s + f.calories_kcal, 0) / allFoods.length;
+  const avgProt = allFoods.reduce((s,f) => s + f.protein_g, 0) / allFoods.length;
+  document.getElementById('stat-avg-cal').textContent  = avgCal.toFixed(0);
+  document.getElementById('stat-avg-prot').textContent = avgProt.toFixed(1) + 'g';
+}
+
+function setCategory(cat, btn) {
+  activeCategory = cat;
+  currentPage = 1;
+  document.querySelectorAll('.fdb-cat').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards();
+}
+
+function applyCategory(foods) {
+  if (activeCategory === 'high-protein') return foods.filter(f => f.protein_g >= 15);
+  if (activeCategory === 'low-cal')      return foods.filter(f => f.calories_kcal <= 60);
+  if (activeCategory === 'high-carb')    return foods.filter(f => f.carbs_g >= 20);
+  if (activeCategory === 'high-fat')     return foods.filter(f => f.fats_g >= 10);
+  return foods;
+}
+
+function onSearch() { currentPage = 1; renderCards(); }
+
+function applySort(foods) {
+  const s = document.getElementById('sort-select').value;
+  const arr = [...foods];
+  if (s === 'name')      return arr.sort((a,b) => a.name.localeCompare(b.name));
+  if (s === 'name-desc') return arr.sort((a,b) => b.name.localeCompare(a.name));
+  if (s === 'cal-desc')  return arr.sort((a,b) => b.calories_kcal - a.calories_kcal);
+  if (s === 'cal-asc')   return arr.sort((a,b) => a.calories_kcal - b.calories_kcal);
+  if (s === 'prot-desc') return arr.sort((a,b) => b.protein_g - a.protein_g);
+  return arr;
+}
+
+function renderCards() {
+  const q = (document.getElementById('search-food').value || '').toLowerCase().trim();
+  let foods = allFoods;
+  if (q) foods = foods.filter(f => f.name.toLowerCase().includes(q));
+  foods = applyCategory(foods);
+  foods = applySort(foods);
+
+  const totalFiltered = foods.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const start = (currentPage - 1) * pageSize;
+  const pageFoods = foods.slice(start, start + pageSize);
+
+  const showing = document.getElementById('stat-showing');
+  if (totalFiltered === 0) {
+    showing.textContent = 'No results';
+  } else {
+    const from = start + 1, to = Math.min(start + pageSize, totalFiltered);
+    showing.textContent = totalFiltered === allFoods.length
+      ? `Showing ${from}–${to} of ${totalFiltered}`
+      : `Showing ${from}–${to} of ${totalFiltered} (filtered)`;
+  }
+
+  const grid = document.getElementById('fdb-grid');
+  if (!pageFoods.length) {
+    grid.innerHTML = `<div class="fdb-empty"><div class="fdb-empty-icon">🔍</div><div class="fdb-empty-text">${allFoods.length === 0 ? 'No foods yet. Click ➕ Add Food to get started.' : 'No foods match your search.'}</div></div>`;
+    document.getElementById('fdb-pagination').innerHTML = '';
+    return;
+  }
+
+  grid.innerHTML = pageFoods.map(f => {
+    const calBar = Math.min(100, (f.calories_kcal / 500) * 100);
+    return `<div class="food-card">
+      <div class="food-card-name">${f.name}</div>
+      <div class="food-card-serving">per ${f.serving_size} ${f.serving_unit}</div>
+      <div class="food-card-macros">
+        <div class="macro-pill cal" ><span class="mp-val">${f.calories_kcal}</span><span class="mp-lbl">kcal</span></div>
+        <div class="macro-pill prot"><span class="mp-val">${f.protein_g}g</span><span class="mp-lbl">protein</span></div>
+        <div class="macro-pill carb"><span class="mp-val">${f.carbs_g}g</span><span class="mp-lbl">carbs</span></div>
+        <div class="macro-pill fat" ><span class="mp-val">${f.fats_g}g</span><span class="mp-lbl">fats</span></div>
+      </div>
+      <div style="height:3px;background:var(--border);border-radius:2px;margin-bottom:10px;overflow:hidden">
+        <div style="height:100%;width:${calBar}%;background:linear-gradient(90deg,#d97706,#10b981);border-radius:2px"></div>
+      </div>
+      <div class="food-card-actions">
+        <button class="fdb-btn" onclick="editFoodItem(${f.index})">✏️ Edit</button>
+        <button class="fdb-btn del" onclick="confirmDelete(${f.index},'${f.name.replace(/'/g,"\\'")}')">🗑 Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const pg = document.getElementById('fdb-pagination');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+  const delta = 2;
+  const range = [];
+  for (let i = Math.max(2, currentPage - delta); i <= Math.min(totalPages - 1, currentPage + delta); i++) {
+    range.push(i);
+  }
+  if (currentPage - delta > 2) range.unshift('...');
+  if (currentPage + delta < totalPages - 1) range.push('...');
+  range.unshift(1);
+  if (totalPages > 1) range.push(totalPages);
+
+  let html = `<select class="pg-size-select" onchange="changePageSize(this.value)" title="Items per page">`;
+  [8, 12, 20, 40].forEach(n => {
+    html += `<option value="${n}" ${pageSize === n ? 'selected' : ''}>${n} per page</option>`;
+  });
+  html += `</select>`;
+
+  html += `<button class="pg-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹</button>`;
+
+  range.forEach(p => {
+    if (p === '...') {
+      html += `<button class="pg-btn pg-ellipsis" disabled>…</button>`;
+    } else {
+      html += `<button class="pg-btn ${p === currentPage ? 'active' : ''}" onclick="goToPage(${p})">${p}</button>`;
+    }
+  });
+
+  html += `<button class="pg-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>›</button>`;
+  html += `<span class="pg-info">Page ${currentPage} of ${totalPages}</span>`;
+
+  pg.innerHTML = html;
+}
+
+function goToPage(page) {
+  const q = (document.getElementById('search-food').value || '').toLowerCase().trim();
+  let foods = allFoods;
+  if (q) foods = foods.filter(f => f.name.toLowerCase().includes(q));
+  foods = applyCategory(foods);
+  const totalPages = Math.max(1, Math.ceil(foods.length / pageSize));
+  currentPage = Math.max(1, Math.min(page, totalPages));
+  renderCards();
+  document.getElementById('fdb-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function changePageSize(val) {
+  pageSize = parseInt(val);
+  currentPage = 1;
+  renderCards();
+}
+
+function editFoodItem(index) {
+  const f = allFoods.find(x => x.index === index);
+  if (!f) return;
+  document.getElementById('f-edit-index').value  = index;
+  document.getElementById('f-name').value         = f.name;
+  document.getElementById('f-size').value         = f.serving_size;
+  document.getElementById('f-unit').value         = f.serving_unit;
+  document.getElementById('f-protein').value      = f.protein_g;
+  document.getElementById('f-carbs').value        = f.carbs_g;
+  document.getElementById('f-fats').value         = f.fats_g;
+  document.getElementById('f-calories').value     = f.calories_kcal;
+  document.getElementById('fm-title').textContent    = 'Edit Food Item';
+  document.getElementById('fm-subtitle').textContent = f.name;
+  document.getElementById('fm-icon').textContent     = '✏️';
+  document.getElementById('fm-save-btn').textContent = '💾 Update Item';
+  document.getElementById('prev-cal').textContent = f.calories_kcal;
+  document.getElementById('prev-p').textContent   = f.protein_g + 'g';
+  document.getElementById('prev-c').textContent   = f.carbs_g + 'g';
+  document.getElementById('prev-f').textContent   = f.fats_g + 'g';
+  openFoodModal(index);
+}
+
+async function saveFoodItem() {
+  const editIndex = document.getElementById('f-edit-index').value;
+  const name = document.getElementById('f-name').value.trim();
+  const size = parseFloat(document.getElementById('f-size').value);
+  if (!name || !size) { showError('Food name and serving size are required.'); return; }
+  const row = {
+    name, serving_size: size,
+    serving_unit:  document.getElementById('f-unit').value,
+    protein_g:     parseFloat(document.getElementById('f-protein').value)  || 0,
+    carbs_g:       parseFloat(document.getElementById('f-carbs').value)    || 0,
+    fats_g:        parseFloat(document.getElementById('f-fats').value)     || 0,
+    calories_kcal: parseFloat(document.getElementById('f-calories').value) || 0
+  };
+  try {
+    if (editIndex !== '') {
+      await writeSheet({ tab: 'FOOD DATABASE', action: 'update_row', rowIndex: parseInt(editIndex), data: row });
+      showSuccess(`"${name}" updated.`);
+    } else {
+      await writeSheet({ tab: 'FOOD DATABASE', action: 'append', data: [row] });
+      showSuccess(`"${name}" added.`);
+    }
+    closeFoodModal();
+    loadFoodList();
+  } catch (e) { showError(`Could not save: ${e.message}`); }
+}
+
+async function confirmDelete(index, name) {
+  const ok = await showConfirm({
+    title: 'Delete Food Item',
+    msg: `"${name}" will be permanently removed from your database.`,
+    icon: '🗑️', iconClass: 'danger',
+    confirmText: 'Delete', confirmClass: 'confirm-danger'
+  });
+  if (!ok) return;
+  try {
+    await writeSheet({ tab: 'FOOD DATABASE', action: 'delete_row', rowIndex: index });
+    showSuccess(`"${name}" deleted.`);
+    loadFoodList();
+  } catch (e) { showError(`Could not delete: ${e.message}`); }
+}
+
+async function confirmLoadDefaults() {
+  const ok = await showConfirm({
+    title: 'Load Default Foods',
+    msg: `This will add ${DEFAULT_FOODS.length} default food items to your Google Sheet.`,
+    icon: '📥', iconClass: 'info',
+    confirmText: 'Add Defaults', confirmClass: 'confirm-info'
+  });
+  if (!ok) return;
+  const rows = DEFAULT_FOODS.map(f => ({ name:f[0], serving_size:f[1], serving_unit:f[2], protein_g:f[3], carbs_g:f[4], fats_g:f[5], calories_kcal:f[6] }));
+  try {
+    await writeSheet({ tab: 'FOOD DATABASE', action: 'append', data: rows });
+    showSuccess(`${rows.length} default foods added.`);
+    loadFoodList();
+  } catch (e) { showError(`Could not load defaults: ${e.message}`); }
+}
+
+function clearForm() {
+  ['f-name','f-size','f-protein','f-carbs','f-fats','f-calories'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-unit').value = 'grams';
+  document.getElementById('f-edit-index').value = '';
+  ['prev-cal','prev-p','prev-c','prev-f'].forEach(id => document.getElementById(id).textContent = '0');
+}
+</script>
+</body>
+</html>

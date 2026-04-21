@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout Planner — Fat Loss Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── Day tabs ─────────────────────────────────────────────── */
+    .day-tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:16px; scrollbar-width:none; }
+    .day-tabs::-webkit-scrollbar { display:none; }
+    .day-tab { flex-shrink:0; padding:6px 16px; border-radius:20px; border:1.5px solid var(--border); background:var(--card-bg); color:var(--text-muted); font-size:.78rem; font-weight:600; cursor:pointer; transition:all .15s; white-space:nowrap; }
+    .day-tab:hover { border-color:var(--accent); color:var(--accent); background:#fef3c7; }
+    .day-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 2px 8px var(--accent-glow); }
+    .day-tab.today-tab { border-color:var(--accent); }
+
+    /* ── Day header ───────────────────────────────────────────── */
+    .day-view-header { background:linear-gradient(135deg,#0d1f17 0%,#163d26 100%); border-radius:var(--radius) var(--radius) 0 0; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .day-view-title { font-size:1.05rem; font-weight:700; color:#fff; }
+    .day-view-label { font-size:.78rem; color:rgba(255,255,255,.65); margin-top:2px; }
+    .day-view-badge { background:var(--accent-glow); color:var(--accent-light); border:1px solid rgba(217,119,6,.2); border-radius:20px; padding:3px 12px; font-size:.72rem; font-weight:600; white-space:nowrap; }
+
+    /* ── Exercise card grid ───────────────────────────────────── */
+    .ex-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px; }
+    @media (max-width:640px) { .ex-grid { grid-template-columns:1fr; } }
+
+    .ex-card { display:flex; gap:12px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px; box-shadow:var(--shadow-sm); transition:box-shadow .15s; }
+    .ex-card:hover { box-shadow:var(--shadow); }
+
+    .ex-card-img { width:60px; height:60px; border-radius:8px; object-fit:cover; border:1px solid var(--border); flex-shrink:0; cursor:pointer; }
+    .ex-card-img-placeholder { width:60px; height:60px; border-radius:8px; border:2px dashed var(--border); display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; color:var(--text-muted); cursor:pointer; }
+
+    .ex-card-body { flex:1; min-width:0; }
+    .ex-card-name { font-size:.83rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ex-card-meta { font-size:.72rem; color:var(--text-muted); margin-top:3px; }
+    .ex-card-notes { font-size:.7rem; color:var(--text-muted); font-style:italic; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ex-card-actions { display:flex; align-items:center; gap:4px; margin-top:6px; }
+    .btn-icon { background:none; border:none; cursor:pointer; padding:2px 5px; font-size:.95rem; line-height:1; border-radius:4px; }
+    .btn-icon:hover { background:var(--bg); }
+
+    /* ── Rest day placeholder ─────────────────────────────────── */
+    .rest-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:48px 20px; gap:10px; color:var(--text-muted); }
+    .rest-placeholder .rest-icon { font-size:2.8rem; }
+    .rest-placeholder .rest-text { font-size:.9rem; font-weight:600; }
+
+    /* ── Add exercise footer ──────────────────────────────────── */
+    .day-add-footer { padding:12px 16px; border-top:1px solid var(--border); background:#faf6ef; border-radius:0 0 var(--radius) var(--radius); }
+
+    /* ── Image preview popup ──────────────────────────────────── */
+    .img-preview-popup { display:none; position:fixed; z-index:2000; background:#fff; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,.22); padding:8px; pointer-events:none; }
+    .img-preview-popup img { width:220px; height:220px; object-fit:cover; border-radius:6px; display:block; }
+    .img-preview-popup .ex-preview-name { font-size:.8rem; font-weight:600; text-align:center; margin-top:6px; color:var(--text-dark); }
+
+    /* ── Modal ────────────────────────────────────────────────── */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; }
+    .modal-overlay.show { display:flex; }
+    .modal-box { background:#fff; border-radius:var(--radius); padding:24px; width:460px; max-width:95vw; box-shadow:var(--shadow-lg); max-height:90vh; overflow-y:auto; }
+    .modal-box h5 { margin-bottom:16px; font-weight:700; }
+    .form-label-sm { font-size:.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px; }
+    .suggest-chip { display:inline-block; background:#fef3c7; color:var(--accent); border-radius:20px; padding:3px 10px; font-size:.75rem; cursor:pointer; margin:2px; border:1px solid #fde68a; }
+    .suggest-chip:hover { background:var(--accent); color:#fff; }
+    .img-url-preview { width:80px; height:80px; object-fit:cover; border-radius:8px; border:1px solid var(--border); margin-top:6px; display:none; }
+    .muscle-badge { display:inline-block; font-size:.68rem; font-weight:600; border-radius:20px; padding:1px 8px; background:#fef3c7; color:var(--accent); border:1px solid #fde68a; white-space:nowrap; }
+
+    /* ── Split wizard ─────────────────────────────────────────── */
+    .split-modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1100; align-items:center; justify-content:center; }
+    .split-modal-overlay.show { display:flex; }
+    .split-card { background:#fff; border-radius:var(--radius); padding:24px; width:560px; max-width:95vw; box-shadow:var(--shadow-lg); max-height:90vh; overflow-y:auto; }
+    .wizard-steps { display:flex; align-items:center; gap:0; margin-bottom:20px; }
+    .wizard-step { display:flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; color:var(--text-muted); }
+    .wizard-step.active { color:var(--accent); }
+    .wizard-step.done { color:#28a745; }
+    .wizard-step-num { width:22px; height:22px; border-radius:50%; border:2px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; flex-shrink:0; }
+    .wizard-step.done .wizard-step-num { background:#28a745; border-color:#28a745; color:#fff; }
+    .wizard-step.active .wizard-step-num { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .wizard-divider { flex:1; height:2px; background:var(--border); margin:0 8px; }
+    .wizard-divider.done { background:#28a745; }
+    .split-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+    .split-type-card { border:2px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; transition:.15s; text-align:left; background:#fff; }
+    .split-type-card:hover { border-color:var(--accent); background:#fef3c7; }
+    .split-type-card.selected { border-color:var(--accent); background:#fef9c3; }
+    .split-type-card .stc-icon { font-size:1.5rem; margin-bottom:6px; }
+    .split-type-card .stc-title { font-weight:700; font-size:.9rem; color:var(--text-dark); }
+    .split-type-card .stc-desc { font-size:.72rem; color:var(--text-muted); margin-top:3px; line-height:1.4; }
+    .split-recommended { background:#d97706; color:#fff; font-size:.62rem; border-radius:20px; padding:1px 7px; margin-left:5px; vertical-align:middle; }
+    .level-btns { display:flex; gap:8px; margin-bottom:16px; }
+    .level-btn { flex:1; border:2px solid var(--border); border-radius:8px; padding:8px; cursor:pointer; text-align:center; background:#fff; transition:.15s; }
+    .level-btn:hover { border-color:var(--accent); background:#fef3c7; }
+    .level-btn.selected { border-color:var(--accent); background:#fef9c3; }
+    .level-btn .lb-title { font-weight:700; font-size:.82rem; color:var(--text-dark); }
+    .level-btn .lb-sub { font-size:.68rem; color:var(--text-muted); margin-top:2px; }
+    .preview-table { width:100%; border-collapse:collapse; font-size:.75rem; margin-top:8px; }
+    .preview-table th { background:#f4f6fb; padding:5px 8px; text-align:left; font-weight:600; color:var(--text-muted); border-bottom:1px solid var(--border); }
+    .preview-table td { padding:5px 8px; border-bottom:1px solid var(--border); }
+    .preview-table tr:last-child td { border-bottom:none; }
+    .preview-rest { color:var(--text-muted); font-style:italic; }
+    .preview-muscle-tags { display:flex; flex-wrap:wrap; gap:3px; }
+    .preview-muscle-tag { background:#fef3c7; color:var(--accent); border-radius:20px; padding:1px 7px; font-size:.65rem; font-weight:600; border:1px solid #fde68a; }
+
+    /* ── Rest timer ─────────────────────────────────────────── */
+    .rest-timer-bar { position:fixed; bottom:24px; right:24px; z-index:1500; background:linear-gradient(135deg,#0d1f17,#163d26); border:1px solid var(--accent); border-radius:var(--radius); padding:12px 18px; box-shadow:0 4px 24px rgba(217,119,6,.35); display:none; align-items:center; gap:14px; min-width:210px; }
+    .rest-timer-bar.active { display:flex; }
+    .rest-timer-count { font-size:1.9rem; font-weight:800; color:var(--accent-light); letter-spacing:-.03em; line-height:1; }
+    .rest-timer-label { font-size:.7rem; color:rgba(255,255,255,.6); margin-bottom:2px; }
+    .rest-timer-ex { font-size:.76rem; color:rgba(255,255,255,.85); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px; }
+    .rest-timer-bar progress { width:100%; height:4px; border-radius:2px; margin-top:4px; accent-color:var(--accent); }
+
+    /* ── Session log overlay ────────────────────────────────── */
+    .sess-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .sess-overlay.show { display: flex; }
+    .sess-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      width: 680px;
+      max-width: 96vw;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+    .sess-ex-row { border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+    .sess-ex-name { font-weight:700; font-size:.85rem; color:var(--text); margin-bottom:6px; }
+    .sess-prev { font-size:.7rem; color:#10b981; font-weight:600; margin-bottom:5px; }
+    .sess-sets-grid { display:flex; flex-wrap:wrap; gap:8px; }
+    .sess-set { display:flex; align-items:center; gap:4px; font-size:.75rem; }
+    .sess-set label { color:var(--text-muted); white-space:nowrap; }
+    .sess-set input { width:58px; }
+    .po-badge { display:inline-block; font-size:.65rem; font-weight:600; border-radius:20px; padding:1px 7px; background:#d1fae5; color:#065f46; border:1px solid #6ee7b7; margin-left:4px; }
+  </style>
+</head>
+<body>
+
+<!-- Image preview popup -->
+<div class="img-preview-popup" id="img-popup">
+  <img id="img-popup-img" src="" alt="" />
+  <div class="ex-preview-name" id="img-popup-name"></div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="d-flex align-items-center gap-2">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#d97706,#b45309);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(217,119,6,0.3)">🔥</div>
+      <div>
+        <div class="brand-name">Fat Loss Portal</div>
+        <div class="brand-sub">Track · Eat · Burn</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html" class="sidebar-link"><span class="s-icon">🏠</span> Dashboard</a>
+    <a href="meals.html" class="sidebar-link"><span class="s-icon">🍽️</span> Meal Planner</a>
+    <a href="fat-loss-tracker.html" class="sidebar-link"><span class="s-icon">📉</span> Fat Loss Tracker</a>
+    <a href="tracker.html" class="sidebar-link"><span class="s-icon">📅</span> GYM &amp; Diet Tracker</a>
+    <a href="workout.html" class="sidebar-link active"><span class="s-icon">💪</span> Workout Planner</a>
+    <a href="report.html" class="sidebar-link"><span class="s-icon">📊</span> Progress Report</a>
+    <div class="nav-section-label">Data</div>
+    <a href="food-database.html" class="sidebar-link"><span class="s-icon">🥗</span> Food Database</a>
+    <div class="nav-section-label">Config</div>
+    <a href="settings.html" class="sidebar-link"><span class="s-icon">⚙️</span> Settings</a>
+  </nav>
+  <div class="sidebar-footer">Fat Loss Portal v1.0</div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title">💪 Workout Planner</span>
+    </div>
+    <div class="topbar-right">
+      <button class="dark-toggle-btn" onclick="onWorkoutDarkToggle(this)" id="wkt-dark-btn">🌙 Dark</button>
+      <button class="btn btn-sm btn-primary-custom" onclick="openLogSession()">📊 Log Session</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="loadSuggestions()">✨ Load Suggestions</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="clearWorkoutPlan()">🗑 Clear Plan</button>
+      <span class="topbar-date" id="today-label"></span>
+    </div>
+  </div>
+  <div id="error-container"></div>
+  <div class="page-body">
+    <p class="small text-muted mb-3">Plan your weekly workouts. Click a day tab to switch views. Hover over an exercise image to preview it.</p>
+
+    <!-- Day selector tabs -->
+    <div class="day-tabs" id="day-tabs"></div>
+
+    <!-- Active day view -->
+    <div class="section-card" id="day-view"></div>
+  </div>
+</div>
+
+<!-- Split Picker Wizard Modal -->
+<div class="split-modal-overlay" id="split-modal">
+  <div class="split-card">
+    <div class="wizard-steps">
+      <div class="wizard-step active" id="wiz-step1-indicator">
+        <div class="wizard-step-num">1</div>
+        <span>Choose Split</span>
+      </div>
+      <div class="wizard-divider" id="wiz-divider"></div>
+      <div class="wizard-step" id="wiz-step2-indicator">
+        <div class="wizard-step-num">2</div>
+        <span>Level &amp; Confirm</span>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="wiz-step1">
+      <h5 style="font-weight:700;margin-bottom:4px">Which split fits your schedule?</h5>
+      <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:14px">Exercises are organised by muscle group. Pick the structure that works best for you.</p>
+      <div class="split-grid">
+        <button class="split-type-card" id="stc-PPL" onclick="wizSelectSplit('PPL')">
+          <div class="stc-icon">🔄</div>
+          <div class="stc-title">Push / Pull / Legs <span class="split-recommended">Best</span></div>
+          <div class="stc-desc">Each muscle 2× per week. Best balance of volume &amp; recovery. 6-day schedule.</div>
+        </button>
+        <button class="split-type-card" id="stc-UL" onclick="wizSelectSplit('UL')">
+          <div class="stc-icon">⬆️⬇️</div>
+          <div class="stc-title">Upper / Lower</div>
+          <div class="stc-desc">Upper &amp; lower body alternate. Great for 4-day schedules.</div>
+        </button>
+        <button class="split-type-card" id="stc-FB" onclick="wizSelectSplit('FB')">
+          <div class="stc-icon">🏋️</div>
+          <div class="stc-title">Full Body</div>
+          <div class="stc-desc">Hit every muscle each session. Ideal for beginners, 3 days/week.</div>
+        </button>
+        <button class="split-type-card" id="stc-BRO" onclick="wizSelectSplit('BRO')">
+          <div class="stc-icon">💪</div>
+          <div class="stc-title">Bro Split</div>
+          <div class="stc-desc">One muscle group per day. Classic high-volume bodybuilder split.</div>
+        </button>
+      </div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button class="btn btn-sm btn-outline-secondary" onclick="closeSplitModal()">Cancel</button>
+        <button class="btn btn-sm btn-primary-custom" id="wiz-next-btn" onclick="wizGoStep2()" disabled>Next →</button>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="wiz-step2" style="display:none">
+      <h5 style="font-weight:700;margin-bottom:4px" id="wiz-split-title"></h5>
+      <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:12px">Select your gym experience level, then confirm to load the plan.</p>
+      <div class="level-btns">
+        <button class="level-btn" id="lvl-Beginner" onclick="wizSelectLevel('Beginner')">
+          <div class="lb-title">🌱 Beginner</div>
+          <div class="lb-sub">0–1 year training</div>
+        </button>
+        <button class="level-btn selected" id="lvl-Intermediate" onclick="wizSelectLevel('Intermediate')">
+          <div class="lb-title">⚡ Intermediate</div>
+          <div class="lb-sub">1–3 years training</div>
+        </button>
+        <button class="level-btn" id="lvl-Advanced" onclick="wizSelectLevel('Advanced')">
+          <div class="lb-title">🔥 Advanced</div>
+          <div class="lb-sub">3+ years training</div>
+        </button>
+      </div>
+      <div style="font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Weekly Preview</div>
+      <div id="wiz-preview" style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;"></div>
+      <div class="d-flex gap-2 justify-content-between mt-3">
+        <button class="btn btn-sm btn-outline-secondary" onclick="wizGoStep1()">← Back</button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" onclick="closeSplitModal()">Cancel</button>
+          <button class="btn btn-sm btn-primary-custom" onclick="confirmSplit()">✨ Load Plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Exercise Modal -->
+<div class="modal-overlay" id="ex-modal">
+  <div class="modal-box">
+    <h5 id="modal-title">Add Exercise</h5>
+    <input type="hidden" id="modal-day" />
+    <input type="hidden" id="modal-row-id" />
+    <div class="mb-2">
+      <div class="form-label-sm">Exercise Name</div>
+      <input type="text" id="modal-name" class="form-control form-control-sm" placeholder="e.g. Bench Press" />
+      <div id="modal-suggestions" class="mt-1"></div>
+    </div>
+    <div class="row g-2 mb-2">
+      <div class="col-4">
+        <div class="form-label-sm">Sets</div>
+        <input type="number" id="modal-sets" class="form-control form-control-sm" value="3" min="1" max="20" />
+      </div>
+      <div class="col-4">
+        <div class="form-label-sm">Reps</div>
+        <input type="text" id="modal-reps" class="form-control form-control-sm" value="10-12" />
+      </div>
+      <div class="col-4">
+        <div class="form-label-sm">Rest (sec)</div>
+        <input type="number" id="modal-rest" class="form-control form-control-sm" value="60" min="0" />
+      </div>
+    </div>
+    <div class="mb-2">
+      <div class="form-label-sm">Muscle Group</div>
+      <select id="modal-muscle" class="form-select form-select-sm">
+        <option value="">— Select muscle —</option>
+        <option value="Chest">Chest</option>
+        <option value="Back">Back</option>
+        <option value="Shoulders">Shoulders</option>
+        <option value="Biceps">Biceps</option>
+        <option value="Triceps">Triceps</option>
+        <option value="Quads">Quads</option>
+        <option value="Hamstrings">Hamstrings</option>
+        <option value="Glutes">Glutes</option>
+        <option value="Calves">Calves</option>
+        <option value="Core">Core</option>
+        <option value="Cardio">Cardio</option>
+        <option value="Full Body">Full Body</option>
+      </select>
+    </div>
+    <div class="mb-2">
+      <div class="form-label-sm">Notes (optional)</div>
+      <input type="text" id="modal-notes" class="form-control form-control-sm" placeholder="e.g. Keep back straight" />
+    </div>
+    <div class="mb-3">
+      <div class="form-label-sm">Image URL <span style="font-weight:400;text-transform:none;font-size:.75rem">(paste any image link)</span></div>
+      <input type="url" id="modal-img-url" class="form-control form-control-sm" placeholder="https://..." oninput="previewModalImg(this.value)" />
+      <img id="modal-img-preview" class="img-url-preview" src="" alt="preview" />
+      <div class="mt-1" style="font-size:.72rem;color:var(--text-muted)">Right-click any image on Google → "Copy image address" → paste here</div>
+    </div>
+    <div class="d-flex gap-2 justify-content-end">
+      <button class="btn btn-sm btn-outline-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-sm btn-primary-custom" onclick="saveExercise()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rest Timer Widget -->
+<div class="rest-timer-bar" id="rest-timer-bar">
+  <div style="flex:1;min-width:0">
+    <div class="rest-timer-label">Rest Timer</div>
+    <div class="rest-timer-ex" id="rest-timer-ex">—</div>
+    <div class="rest-timer-count" id="rest-timer-count">0:00</div>
+    <progress id="rest-timer-prog" max="60" value="60"></progress>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:5px">
+    <button class="btn btn-sm btn-primary-custom" onclick="skipRestTimer()" style="font-size:.72rem;padding:3px 10px">Skip</button>
+    <button class="btn btn-sm btn-outline-secondary" onclick="stopRestTimer()" style="font-size:.72rem;padding:3px 10px">✕ Stop</button>
+  </div>
+</div>
+
+<!-- Session Log Overlay -->
+<div class="sess-overlay" id="sess-overlay">
+  <div class="sess-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 id="log-session-title" class="mb-0">📊 Log Session</h5>
+      <button class="btn-icon" onclick="closeLogSession()" style="font-size:1.1rem;opacity:.7">✕</button>
+    </div>
+    <p style="font-size:.75rem;color:var(--text-muted);margin-bottom:12px">Enter weight (kg) and reps for each set. Previous session shown in green.</p>
+    <div id="log-session-body"></div>
+    <div class="d-flex gap-2 justify-content-end mt-3 pt-2" style="border-top:1px solid var(--border)">
+      <button class="btn btn-sm btn-outline-secondary" onclick="closeLogSession()">Cancel</button>
+      <button class="btn btn-sm btn-primary-custom" onclick="saveSessionLog()">💾 Save Session</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script>
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// ── Muscle map ────────────────────────────────────────────────
+const EX_MUSCLE = {
+  'Bench Press':'Chest','Flat Barbell Bench Press':'Chest','Incline Bench Press':'Chest',
+  'Incline Dumbbell Press':'Chest','Dumbbell Press':'Chest','Cable Fly':'Chest',
+  'Push-up':'Chest','Incline Push-up':'Chest','Dips':'Triceps','Tricep Dips':'Triceps',
+  'Deadlift':'Back','Romanian Deadlift':'Hamstrings','Pull-up':'Back','Weighted Pull-up':'Back',
+  'Pull-up / Lat Pulldown':'Back','Lat Pulldown':'Back','Barbell Row':'Back','T-Bar Row':'Back',
+  'Dumbbell Row':'Back','Seated Cable Row':'Back','Cable Row':'Back',
+  'Overhead Press':'Shoulders','Arnold Press':'Shoulders','Lateral Raise':'Shoulders',
+  'Rear Delt Fly':'Shoulders','Face Pull':'Shoulders','Shrugs':'Shoulders',
+  'Squat':'Quads','Back Squat':'Quads','Leg Press':'Quads','Hack Squat':'Quads',
+  'Leg Curl':'Hamstrings','Leg Extension':'Quads','Lunge':'Quads',
+  'Bulgarian Split Squat':'Quads','Hip Thrust':'Glutes','Calf Raise':'Calves',
+  'Seated Calf Raise':'Calves',
+  'Barbell Curl':'Biceps','EZ Bar Curl':'Biceps','Hammer Curl':'Biceps',
+  'Incline Dumbbell Curl':'Biceps','Tricep Pushdown':'Triceps','Skull Crusher':'Triceps',
+  'Close-Grip Bench':'Triceps','Tricep Overhead Extension':'Triceps',
+  'Plank':'Core','Hanging Leg Raise':'Core','Ab Wheel Rollout':'Core',
+  'Bicycle Crunch':'Core','Mountain Climber':'Core','Crunches':'Core',
+  'Reverse Crunch':'Core','Russian Twist':'Core','Cable Crunch':'Core',
+  'Decline Sit-up':'Core','Toe Touch Crunch':'Core','Dragon Flag':'Core',
+  'Hollow Body Hold':'Core','Dead Bug':'Core','Side Plank':'Core','V-Up':'Core','Leg Raise':'Core',
+  'Brisk Walk / Light Cardio':'Cardio','Light Walk or Stretching':'Cardio',
+  'HIIT Cardio':'Cardio','Foam Rolling + Stretching':'Full Body',
+  'Jump Rope':'Cardio','Treadmill Run':'Cardio','Cycling':'Cardio',
+  'Rowing Machine':'Cardio','Stair Climber':'Cardio','Burpees':'Cardio',
+  'Box Jumps':'Cardio','Sprint Intervals':'Cardio','Battle Ropes':'Cardio',
+};
+
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+let plan = {};
+let currentDay = 'Monday';
+
+// ── Exercise images ───────────────────────────────────────────
+const EX_IMAGES = {
+  'Bench Press':               'https://wger.de/media/exercise-images/192/Bench-press-1.png',
+  'Flat Barbell Bench Press':  'https://wger.de/media/exercise-images/192/Bench-press-1.png',
+  'Incline Bench Press':       'https://wger.de/media/exercise-images/41/Incline-bench-press-1.png',
+  'Incline Dumbbell Press':    'https://wger.de/media/exercise-images/16/Incline-press-1.png',
+  'Dumbbell Press':            'https://wger.de/media/exercise-images/97/Dumbbell-bench-press-1.png',
+  'Cable Fly':                 'https://wger.de/media/exercise-images/71/Cable-crossover-2.png',
+  'Push-up':                   'https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-1.png',
+  'Incline Push-up':           'https://wger.de/media/exercise-images/16/Incline-press-1.png',
+  'Dips':                      'https://wger.de/media/exercise-images/83/Bench-dips-1.png',
+  'Tricep Dips':               'https://wger.de/media/exercise-images/83/Bench-dips-1.png',
+  'Deadlift':                  'https://wger.de/media/exercise-images/161/Dead-lifts-2.png',
+  'Romanian Deadlift':         'https://wger.de/media/exercise-images/161/Dead-lifts-2.png',
+  'Pull-up':                   'https://wger.de/media/exercise-images/181/Chin-ups-2.png',
+  'Weighted Pull-up':          'https://wger.de/media/exercise-images/181/Chin-ups-2.png',
+  'Pull-up / Lat Pulldown':    'https://wger.de/media/exercise-images/181/Chin-ups-2.png',
+  'Lat Pulldown':              'https://wger.de/media/exercise-images/181/Chin-ups-2.png',
+  'Barbell Row':               'https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png',
+  'T-Bar Row':                 'https://wger.de/media/exercise-images/106/T-bar-row-1.png',
+  'Dumbbell Row':              'https://wger.de/media/exercise-images/70/Reverse-grip-bent-over-rows-1.png',
+  'Seated Cable Row':          'https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png',
+  'Cable Row':                 'https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png',
+  'Overhead Press':            'https://wger.de/media/exercise-images/119/seated-barbell-shoulder-press-large-1.png',
+  'Arnold Press':              'https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-1.png',
+  'Lateral Raise':             'https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png',
+  'Rear Delt Fly':             'https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png',
+  'Face Pull':                 'https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png',
+  'Shrugs':                    'https://wger.de/media/exercise-images/150/Barbell-shrugs-1.png',
+  'Squat':                     'https://wger.de/media/exercise-images/191/Front-squat-1-857x1024.png',
+  'Back Squat':                'https://wger.de/media/exercise-images/191/Front-squat-1-857x1024.png',
+  'Leg Press':                 'https://wger.de/media/exercise-images/130/Narrow-stance-hack-squats-1-1024x721.png',
+  'Hack Squat':                'https://wger.de/media/exercise-images/130/Narrow-stance-hack-squats-1-1024x721.png',
+  'Leg Curl':                  'https://wger.de/media/exercise-images/154/lying-leg-curl-machine-large-1.png',
+  'Leg Extension':             'https://wger.de/media/exercise-images/117/seated-leg-curl-large-1.png',
+  'Lunge':                     'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Bulgarian Split Squat':     'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Hip Thrust':                'https://wger.de/media/exercise-images/128/Hyperextensions-1.png',
+  'Calf Raise':                'https://wger.de/media/exercise-images/118/standing-leg-curls-large-1.png',
+  'Seated Calf Raise':         'https://wger.de/media/exercise-images/117/seated-leg-curl-large-1.png',
+  'Barbell Curl':              'https://wger.de/media/exercise-images/81/Biceps-curl-1.png',
+  'EZ Bar Curl':               'https://wger.de/media/exercise-images/74/Bicep-curls-1.png',
+  'Hammer Curl':               'https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png',
+  'Incline Dumbbell Curl':     'https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png',
+  'Tricep Pushdown':           'https://wger.de/media/exercise-images/84/Lying-close-grip-triceps-press-to-chin-1.png',
+  'Skull Crusher':             'https://wger.de/media/exercise-images/84/Lying-close-grip-triceps-press-to-chin-1.png',
+  'Close-Grip Bench':          'https://wger.de/media/exercise-images/61/Close-grip-bench-press-1.png',
+  'Tricep Overhead Extension': 'https://wger.de/media/exercise-images/84/Lying-close-grip-triceps-press-to-chin-1.png',
+  'Plank':                     'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Hanging Leg Raise':         'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Ab Wheel Rollout':          'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Bicycle Crunch':            'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Mountain Climber':          'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Crunches':                  'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Reverse Crunch':            'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Russian Twist':             'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Cable Crunch':              'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Decline Sit-up':            'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Toe Touch Crunch':          'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Dragon Flag':               'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Hollow Body Hold':          'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Dead Bug':                  'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Side Plank':                'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'V-Up':                      'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Leg Raise':                 'https://wger.de/media/exercise-images/125/Leg-raises-2.png',
+  'Brisk Walk / Light Cardio': 'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Light Walk or Stretching':  'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'HIIT Cardio':               'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Foam Rolling + Stretching': 'https://wger.de/media/exercise-images/128/Hyperextensions-1.png',
+  'Jump Rope':                 'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Treadmill Run':             'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Cycling':                   'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Rowing Machine':            'https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png',
+  'Stair Climber':             'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Burpees':                   'https://wger.de/media/exercise-images/91/Crunches-1.png',
+  'Box Jumps':                 'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Sprint Intervals':          'https://wger.de/media/exercise-images/113/Walking-lunges-1.png',
+  'Battle Ropes':              'https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png',
+};
+
+function getExImg(name) {
+  return EX_IMAGES[name] || EX_IMAGES[name?.split('/')[0]?.trim()] || '';
+}
+async function fetchExImg(name) { return getExImg(name); }
+
+// ── YouTube video links ───────────────────────────────────────
+const EX_VIDEOS = {
+  'Bench Press':               'https://www.youtube.com/watch?v=vcBig73ojpE',
+  'Flat Barbell Bench Press':  'https://www.youtube.com/watch?v=vcBig73ojpE',
+  'Incline Bench Press':       'https://www.youtube.com/watch?v=DbFgADa2PL8',
+  'Incline Dumbbell Press':    'https://www.youtube.com/watch?v=8iPEnn-ltC8',
+  'Dumbbell Press':            'https://www.youtube.com/watch?v=QsYre__-aro',
+  'Cable Fly':                 'https://www.youtube.com/watch?v=Iwe6AmxVf7o',
+  'Push-up':                   'https://www.youtube.com/watch?v=IODxDxX7oi4',
+  'Incline Push-up':           'https://www.youtube.com/watch?v=cfns5VDMiHc',
+  'Dips':                      'https://www.youtube.com/watch?v=2z8JmcrW-As',
+  'Tricep Dips':               'https://www.youtube.com/watch?v=0326dy_-CzM',
+  'Deadlift':                  'https://www.youtube.com/watch?v=op9kVnSso6Q',
+  'Romanian Deadlift':         'https://www.youtube.com/watch?v=JCXUYuzwNrM',
+  'Pull-up':                   'https://www.youtube.com/watch?v=eGo4IYlbE5g',
+  'Weighted Pull-up':          'https://www.youtube.com/watch?v=eGo4IYlbE5g',
+  'Pull-up / Lat Pulldown':    'https://www.youtube.com/watch?v=CAwf7n6Luuc',
+  'Lat Pulldown':              'https://www.youtube.com/watch?v=CAwf7n6Luuc',
+  'Barbell Row':               'https://www.youtube.com/watch?v=9efgcAjQe7E',
+  'T-Bar Row':                 'https://www.youtube.com/watch?v=j3Igk5nyZE4',
+  'Dumbbell Row':              'https://www.youtube.com/watch?v=pYcpY20QaE8',
+  'Seated Cable Row':          'https://www.youtube.com/watch?v=GZbfZ033f74',
+  'Cable Row':                 'https://www.youtube.com/watch?v=GZbfZ033f74',
+  'Overhead Press':            'https://www.youtube.com/watch?v=2yjwXTZQDDI',
+  'Arnold Press':              'https://www.youtube.com/watch?v=6Z15_WdXmVw',
+  'Lateral Raise':             'https://www.youtube.com/watch?v=3VcKaXpzqRo',
+  'Rear Delt Fly':             'https://www.youtube.com/watch?v=EA7u4Q_8HQ0',
+  'Face Pull':                 'https://www.youtube.com/watch?v=rep-qVOkqgk',
+  'Shrugs':                    'https://www.youtube.com/watch?v=cJRVVxmytaM',
+  'Squat':                     'https://www.youtube.com/watch?v=ultWZbUMPL8',
+  'Back Squat':                'https://www.youtube.com/watch?v=ultWZbUMPL8',
+  'Leg Press':                 'https://www.youtube.com/watch?v=IZxyjW7MPJQ',
+  'Hack Squat':                'https://www.youtube.com/watch?v=0tn5K9NlCfo',
+  'Leg Curl':                  'https://www.youtube.com/watch?v=1Tq3QdYUuHs',
+  'Leg Extension':             'https://www.youtube.com/watch?v=YyvSfVjQeL0',
+  'Lunge':                     'https://www.youtube.com/watch?v=QOVaHwm-Q6U',
+  'Bulgarian Split Squat':     'https://www.youtube.com/watch?v=2C-uNgKwPLE',
+  'Hip Thrust':                'https://www.youtube.com/watch?v=xDmFkJxPzeM',
+  'Calf Raise':                'https://www.youtube.com/watch?v=-M4-G8p1fCI',
+  'Seated Calf Raise':         'https://www.youtube.com/watch?v=JbyjNymZOt0',
+  'Barbell Curl':              'https://www.youtube.com/watch?v=kwG2ipFRgfo',
+  'EZ Bar Curl':               'https://www.youtube.com/watch?v=zG2i9-MObgU',
+  'Hammer Curl':               'https://www.youtube.com/watch?v=zC3nLlEvin4',
+  'Incline Dumbbell Curl':     'https://www.youtube.com/watch?v=soxrZlIl35U',
+  'Tricep Pushdown':           'https://www.youtube.com/watch?v=2-LAMcpzODU',
+  'Skull Crusher':             'https://www.youtube.com/watch?v=d_KZxkY_0cM',
+  'Close-Grip Bench':          'https://www.youtube.com/watch?v=nEF0bv2FW94',
+  'Tricep Overhead Extension': 'https://www.youtube.com/watch?v=YbX7Wd8jQ-Q',
+  'Plank':                     'https://www.youtube.com/watch?v=pSHjTRCQxIw',
+  'Hanging Leg Raise':         'https://www.youtube.com/watch?v=hdng3Nm1x_E',
+  'Ab Wheel Rollout':          'https://www.youtube.com/watch?v=IGkKtbSe3_g',
+  'Bicycle Crunch':            'https://www.youtube.com/watch?v=9FGilxCbdz8',
+  'Mountain Climber':          'https://www.youtube.com/watch?v=nmwgirgXLYM',
+  'Crunches':                  'https://www.youtube.com/watch?v=Xyd_fa5zoEU',
+  'Reverse Crunch':            'https://www.youtube.com/watch?v=hyv14_1QMGY',
+  'Russian Twist':             'https://www.youtube.com/watch?v=wkD8rjkodUI',
+  'Cable Crunch':              'https://www.youtube.com/watch?v=2fbujeH3F0E',
+  'Decline Sit-up':            'https://www.youtube.com/watch?v=1fbU_MkV7NE',
+  'Toe Touch Crunch':          'https://www.youtube.com/watch?v=Xyd_fa5zoEU',
+  'Dragon Flag':               'https://www.youtube.com/watch?v=njKXkuhY7_0',
+  'Hollow Body Hold':          'https://www.youtube.com/watch?v=LlDNef_Ztsc',
+  'Dead Bug':                  'https://www.youtube.com/watch?v=4XLEnwUr1d8',
+  'Side Plank':                'https://www.youtube.com/watch?v=K2VljzCC16g',
+  'V-Up':                      'https://www.youtube.com/watch?v=7UVgs18Y1P4',
+  'Leg Raise':                 'https://www.youtube.com/watch?v=JB2oyawG9KI',
+  'Brisk Walk / Light Cardio': 'https://www.youtube.com/watch?v=njeZ29umqVE',
+  'Light Walk or Stretching':  'https://www.youtube.com/watch?v=njeZ29umqVE',
+  'HIIT Cardio':               'https://www.youtube.com/watch?v=ml6cT4AZdqI',
+  'Foam Rolling + Stretching': 'https://www.youtube.com/watch?v=nt_NUIQ-Ads',
+  'Jump Rope':                 'https://www.youtube.com/watch?v=FJmRQ5iTXKE',
+  'Treadmill Run':             'https://www.youtube.com/watch?v=_kGESn8ArrU',
+  'Cycling':                   'https://www.youtube.com/watch?v=g8_kDGKBx9A',
+  'Rowing Machine':            'https://www.youtube.com/watch?v=H0r_ZPXJLtg',
+  'Stair Climber':             'https://www.youtube.com/watch?v=Iy_72FqzFdA',
+  'Burpees':                   'https://www.youtube.com/watch?v=dZgVxmf6jkA',
+  'Box Jumps':                 'https://www.youtube.com/watch?v=52r_Ul5k03g',
+  'Sprint Intervals':          'https://www.youtube.com/watch?v=vj4GKnSXnDM',
+  'Battle Ropes':              'https://www.youtube.com/watch?v=roHsHKBEMEo',
+};
+
+function getExVideo(name) {
+  return EX_VIDEOS[name] || EX_VIDEOS[name?.split('/')[0]?.trim()] || '';
+}
+
+// ── Split helper ──────────────────────────────────────────────
+function ex(exercise, sets, reps, rest_sec, notes='') {
+  return { exercise, sets, reps, rest_sec, notes, muscle: EX_MUSCLE[exercise]||'', image_url: getExImg(exercise), source:'suggested', id: exercise+'_sug_'+Math.random() };
+}
+
+const SPLITS = {
+  PPL: {
+    label: 'Push / Pull / Legs',
+    Beginner: {
+      Monday:    { label:'Push — Chest · Shoulders · Triceps', exercises:[ex('Push-up',3,'8-12',60),ex('Dumbbell Press',3,'10-12',75),ex('Overhead Press',3,'10',75),ex('Lateral Raise',3,'12-15',45),ex('Tricep Dips',3,'10',60)] },
+      Tuesday:   { label:'Pull — Back · Biceps', exercises:[ex('Dumbbell Row',3,'10',60,'Each side'),ex('Lat Pulldown',3,'10-12',75),ex('Cable Row',3,'12',60),ex('Barbell Curl',3,'10-12',60)] },
+      Wednesday: { label:'Legs — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Squat',3,'8-10',90,'Focus on form'),ex('Romanian Deadlift',3,'10',90),ex('Leg Press',3,'12',75),ex('Calf Raise',3,'15',45)] },
+      Thursday:  { label:'Cardio + Abs', exercises:[ex('Brisk Walk / Light Cardio',1,'30 min',0),ex('Crunches',3,'15',45),ex('Plank',3,'30s',45),ex('Bicycle Crunch',3,'15',45)] },
+      Friday:    { label:'Push — Chest · Shoulders · Triceps', exercises:[ex('Incline Push-up',3,'10-12',60),ex('Incline Dumbbell Press',3,'10-12',75),ex('Arnold Press',3,'10',75),ex('Lateral Raise',3,'15',45),ex('Tricep Pushdown',3,'12',60)] },
+      Saturday:  { label:'Pull — Back · Biceps', exercises:[ex('Pull-up',3,'6-8',90),ex('Seated Cable Row',3,'12',75),ex('Face Pull',3,'15',45),ex('Hammer Curl',3,'12',60)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Intermediate: {
+      Monday:    { label:'Push — Chest · Shoulders · Triceps', exercises:[ex('Bench Press',4,'8-10',90),ex('Incline Dumbbell Press',3,'10-12',75),ex('Overhead Press',3,'8-10',90),ex('Lateral Raise',3,'12-15',60),ex('Tricep Pushdown',3,'12',60)] },
+      Tuesday:   { label:'Pull — Back · Biceps', exercises:[ex('Deadlift',4,'5-6',120),ex('Pull-up / Lat Pulldown',3,'8-10',90),ex('Seated Cable Row',3,'10-12',75),ex('Face Pull',3,'15',60),ex('Barbell Curl',3,'10-12',60)] },
+      Wednesday: { label:'Legs — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Squat',4,'8-10',120),ex('Romanian Deadlift',3,'10',90),ex('Leg Press',3,'12',90),ex('Leg Curl',3,'12',60),ex('Calf Raise',4,'15',45)] },
+      Thursday:  { label:'Push — Chest · Shoulders · Triceps', exercises:[ex('Incline Bench Press',4,'8-10',90),ex('Cable Fly',3,'12-15',60),ex('Arnold Press',3,'10-12',75),ex('Rear Delt Fly',3,'15',60),ex('Tricep Dips',3,'10-12',60)] },
+      Friday:    { label:'Pull — Back · Biceps', exercises:[ex('Weighted Pull-up',3,'6-8',90),ex('T-Bar Row',3,'10',75),ex('Dumbbell Row',3,'10',75,'Each side'),ex('Hammer Curl',3,'12',60),ex('Hanging Leg Raise',3,'12',45)] },
+      Saturday:  { label:'Legs + Cardio & Abs', exercises:[ex('Back Squat',4,'8-10',120),ex('Leg Press',3,'12',90),ex('Leg Curl',3,'12',60),ex('Hip Thrust',3,'12',75),ex('Seated Calf Raise',4,'15',45),ex('HIIT Cardio',1,'15 min',0),ex('Hanging Leg Raise',3,'12',45),ex('Russian Twist',3,'20',45)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Advanced: {
+      Monday:    { label:'Push — Chest · Shoulders · Triceps', exercises:[ex('Flat Barbell Bench Press',5,'5',120,'Heavy'),ex('Incline Dumbbell Press',4,'8-10',90),ex('Cable Fly',3,'12-15',60),ex('Overhead Press',4,'6-8',90),ex('Skull Crusher',3,'10-12',60)] },
+      Tuesday:   { label:'Pull — Back · Biceps', exercises:[ex('Deadlift',5,'3-5',180,'Max effort'),ex('Weighted Pull-up',4,'6-8',120),ex('Barbell Row',4,'8',90),ex('Seated Cable Row',3,'10-12',75),ex('EZ Bar Curl',4,'8-10',60)] },
+      Wednesday: { label:'Legs — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Back Squat',5,'5',180,'Heavy'),ex('Leg Press',4,'10-12',90),ex('Hack Squat',3,'10',90),ex('Leg Extension',3,'15',60),ex('Calf Raise',5,'15',45)] },
+      Thursday:  { label:'Push — Chest · Shoulders · Triceps', exercises:[ex('Incline Bench Press',4,'6-8',90),ex('Dips',4,'10-12',75,'Weighted if possible'),ex('Arnold Press',4,'8-10',75),ex('Lateral Raise',4,'12-15',60),ex('Tricep Overhead Extension',3,'12',60)] },
+      Friday:    { label:'Pull — Back · Biceps', exercises:[ex('Weighted Pull-up',4,'6-8',120),ex('T-Bar Row',4,'8',90),ex('Seated Cable Row',3,'10-12',75),ex('Face Pull',3,'15',60),ex('Incline Dumbbell Curl',3,'10-12',60)] },
+      Saturday:  { label:'Legs + Cardio & Abs', exercises:[ex('Romanian Deadlift',5,'6-8',120),ex('Leg Curl',4,'10-12',75),ex('Bulgarian Split Squat',3,'10',90,'Each leg'),ex('Hip Thrust',4,'12',75),ex('Seated Calf Raise',4,'15',45),ex('Sprint Intervals',1,'20 min',0),ex('Dragon Flag',3,'8',60),ex('Ab Wheel Rollout',3,'10',60),ex('Hanging Leg Raise',4,'12',45)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+  },
+  UL: {
+    label: 'Upper / Lower',
+    Beginner: {
+      Monday:    { label:'Upper — Chest · Back · Shoulders · Arms', exercises:[ex('Push-up',3,'8-12',60),ex('Dumbbell Row',3,'10',60,'Each side'),ex('Overhead Press',3,'10',75),ex('Barbell Curl',3,'10-12',60),ex('Tricep Pushdown',3,'12',60)] },
+      Tuesday:   { label:'Lower — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Squat',3,'8-10',90,'Focus on form'),ex('Romanian Deadlift',3,'10',90),ex('Lunge',3,'10',75,'Each leg'),ex('Calf Raise',3,'15',45)] },
+      Wednesday: { label:'Cardio + Abs', exercises:[ex('Brisk Walk / Light Cardio',1,'30 min',0),ex('Crunches',3,'15',45),ex('Plank',3,'30s',45),ex('Reverse Crunch',3,'15',45)] },
+      Thursday:  { label:'Upper — Chest · Back · Shoulders · Arms', exercises:[ex('Dumbbell Press',3,'10-12',75),ex('Lat Pulldown',3,'10-12',75),ex('Lateral Raise',3,'12-15',45),ex('Hammer Curl',3,'12',60),ex('Tricep Dips',3,'10',60)] },
+      Friday:    { label:'Lower — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Leg Press',3,'12',90),ex('Leg Curl',3,'12',60),ex('Hip Thrust',3,'12',75),ex('Seated Calf Raise',3,'15',45)] },
+      Saturday:  { label:'Cardio + Abs', exercises:[ex('Brisk Walk / Light Cardio',1,'30 min',0),ex('Bicycle Crunch',3,'15',45),ex('Mountain Climber',3,'20',45),ex('Side Plank',2,'30s',30,'Each side')] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Intermediate: {
+      Monday:    { label:'Upper — Chest · Back · Shoulders · Arms', exercises:[ex('Bench Press',4,'8-10',90),ex('Barbell Row',4,'8-10',90),ex('Overhead Press',3,'8-10',90),ex('Barbell Curl',3,'10-12',60),ex('Tricep Pushdown',3,'12',60)] },
+      Tuesday:   { label:'Lower — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Squat',4,'8-10',120),ex('Romanian Deadlift',3,'10',90),ex('Leg Press',3,'12',90),ex('Leg Curl',3,'12',60),ex('Calf Raise',4,'15',45)] },
+      Wednesday: { label:'Cardio + Abs', exercises:[ex('Jump Rope',1,'15 min',0),ex('Hanging Leg Raise',3,'12',45),ex('Russian Twist',3,'20',45),ex('Plank',3,'45s',45),ex('Bicycle Crunch',3,'15',45)] },
+      Thursday:  { label:'Upper — Chest · Back · Shoulders · Arms', exercises:[ex('Incline Bench Press',4,'8-10',90),ex('Weighted Pull-up',3,'6-8',90),ex('Arnold Press',3,'10-12',75),ex('EZ Bar Curl',3,'10-12',60),ex('Skull Crusher',3,'10-12',60)] },
+      Friday:    { label:'Lower — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Deadlift',4,'5-6',120),ex('Hack Squat',3,'10',90),ex('Leg Extension',3,'15',60),ex('Hip Thrust',3,'12',75),ex('Seated Calf Raise',4,'15',45)] },
+      Saturday:  { label:'Cardio + Abs', exercises:[ex('HIIT Cardio',1,'20 min',0),ex('Cable Crunch',3,'15',60),ex('Hanging Leg Raise',3,'12',45),ex('Ab Wheel Rollout',3,'10',60)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Advanced: {
+      Monday:    { label:'Upper — Chest · Back · Shoulders · Arms', exercises:[ex('Flat Barbell Bench Press',5,'5',120,'Heavy'),ex('Weighted Pull-up',4,'6-8',120),ex('Overhead Press',4,'6-8',90),ex('EZ Bar Curl',4,'8-10',60),ex('Skull Crusher',3,'10-12',60)] },
+      Tuesday:   { label:'Lower — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Back Squat',5,'5',180,'Heavy'),ex('Romanian Deadlift',4,'8',120),ex('Leg Press',4,'10-12',90),ex('Leg Curl',4,'10-12',75),ex('Calf Raise',5,'15',45)] },
+      Wednesday: { label:'Cardio + Abs', exercises:[ex('Sprint Intervals',1,'20 min',0),ex('Dragon Flag',3,'8',60),ex('Ab Wheel Rollout',4,'10',60),ex('Hanging Leg Raise',4,'12',45),ex('V-Up',3,'15',45)] },
+      Thursday:  { label:'Upper — Chest · Back · Shoulders · Arms', exercises:[ex('Incline Bench Press',4,'6-8',90),ex('Barbell Row',4,'8',90),ex('Arnold Press',4,'8-10',75),ex('Incline Dumbbell Curl',3,'10-12',60),ex('Tricep Overhead Extension',3,'12',60)] },
+      Friday:    { label:'Lower — Quads · Hamstrings · Glutes · Calves', exercises:[ex('Deadlift',5,'3-5',180,'Max effort'),ex('Hack Squat',4,'8-10',90),ex('Bulgarian Split Squat',3,'10',90,'Each leg'),ex('Hip Thrust',4,'12',75),ex('Seated Calf Raise',4,'15',45)] },
+      Saturday:  { label:'Cardio + Abs', exercises:[ex('Battle Ropes',1,'20 min',0),ex('Cable Crunch',4,'15',60),ex('Hanging Leg Raise',4,'12',45),ex('Ab Wheel Rollout',3,'10',60),ex('Hollow Body Hold',3,'30s',45)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+  },
+  FB: {
+    label: 'Full Body',
+    Beginner: {
+      Monday:    { label:'Full Body A', exercises:[ex('Squat',3,'8-10',90,'Focus on form'),ex('Push-up',3,'8-12',60),ex('Dumbbell Row',3,'10',60,'Each side'),ex('Overhead Press',3,'10',75),ex('Plank',3,'30s',45)] },
+      Tuesday:   { label:'Rest', exercises:[] },
+      Wednesday: { label:'Full Body B', exercises:[ex('Romanian Deadlift',3,'10',90),ex('Dumbbell Press',3,'10-12',75),ex('Lat Pulldown',3,'10-12',75),ex('Lateral Raise',3,'12',45),ex('Bicycle Crunch',3,'15',45)] },
+      Thursday:  { label:'Rest', exercises:[] },
+      Friday:    { label:'Full Body C', exercises:[ex('Leg Press',3,'12',90),ex('Incline Push-up',3,'10-12',60),ex('Cable Row',3,'12',60),ex('Barbell Curl',3,'10-12',60),ex('Mountain Climber',3,'20',45)] },
+      Saturday:  { label:'Cardio + Abs', exercises:[ex('Brisk Walk / Light Cardio',1,'30 min',0),ex('Crunches',3,'15',45),ex('Reverse Crunch',3,'15',45),ex('Plank',3,'30s',45)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Intermediate: {
+      Monday:    { label:'Full Body A', exercises:[ex('Squat',4,'8-10',120),ex('Bench Press',4,'8-10',90),ex('Barbell Row',4,'8-10',90),ex('Overhead Press',3,'8-10',90),ex('Plank',3,'45s',45)] },
+      Tuesday:   { label:'Rest', exercises:[] },
+      Wednesday: { label:'Full Body B', exercises:[ex('Deadlift',4,'5-6',120),ex('Incline Bench Press',3,'10-12',90),ex('Pull-up / Lat Pulldown',3,'8-10',90),ex('Lateral Raise',3,'12-15',60),ex('Hanging Leg Raise',3,'12',45)] },
+      Thursday:  { label:'Rest', exercises:[] },
+      Friday:    { label:'Full Body C', exercises:[ex('Romanian Deadlift',3,'10',90),ex('Dumbbell Press',3,'10-12',75),ex('Seated Cable Row',3,'10-12',75),ex('Barbell Curl',3,'10-12',60),ex('Tricep Pushdown',3,'12',60)] },
+      Saturday:  { label:'Cardio + Abs', exercises:[ex('HIIT Cardio',1,'20 min',0),ex('Cable Crunch',3,'15',60),ex('Russian Twist',3,'20',45),ex('Hanging Leg Raise',3,'12',45),ex('Plank',3,'45s',45)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Advanced: {
+      Monday:    { label:'Full Body A — Heavy', exercises:[ex('Back Squat',5,'5',180,'Heavy'),ex('Flat Barbell Bench Press',5,'5',120,'Heavy'),ex('Deadlift',5,'3-5',180,'Max effort'),ex('Overhead Press',4,'6-8',90),ex('Ab Wheel Rollout',3,'10',60)] },
+      Tuesday:   { label:'Rest', exercises:[] },
+      Wednesday: { label:'Full Body B — Moderate', exercises:[ex('Romanian Deadlift',4,'8',120),ex('Incline Bench Press',4,'8-10',90),ex('Weighted Pull-up',4,'6-8',120),ex('Arnold Press',3,'10-12',75),ex('Hanging Leg Raise',3,'12',45)] },
+      Thursday:  { label:'Rest', exercises:[] },
+      Friday:    { label:'Full Body C — Volume', exercises:[ex('Leg Press',4,'12',90),ex('Cable Fly',3,'12-15',60),ex('T-Bar Row',4,'10',90),ex('EZ Bar Curl',3,'10-12',60),ex('Skull Crusher',3,'10-12',60)] },
+      Saturday:  { label:'Cardio + Abs', exercises:[ex('Sprint Intervals',1,'20 min',0),ex('Dragon Flag',3,'8',60),ex('Ab Wheel Rollout',4,'10',60),ex('Hanging Leg Raise',4,'12',45),ex('V-Up',3,'15',45),ex('Hollow Body Hold',3,'30s',45)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+  },
+  BRO: {
+    label: 'Bro Split (Body Part)',
+    Beginner: {
+      Monday:    { label:'Chest', exercises:[ex('Push-up',3,'8-12',60),ex('Dumbbell Press',3,'10-12',75),ex('Incline Push-up',3,'10-12',60),ex('Cable Fly',3,'12-15',60)] },
+      Tuesday:   { label:'Back', exercises:[ex('Dumbbell Row',3,'10',60,'Each side'),ex('Lat Pulldown',3,'10-12',75),ex('Cable Row',3,'12',60)] },
+      Wednesday: { label:'Shoulders', exercises:[ex('Overhead Press',3,'10',75),ex('Lateral Raise',3,'12-15',45),ex('Rear Delt Fly',3,'15',45),ex('Shrugs',3,'12',60)] },
+      Thursday:  { label:'Arms — Biceps & Triceps', exercises:[ex('Barbell Curl',3,'10-12',60),ex('Hammer Curl',3,'12',60),ex('Tricep Pushdown',3,'12',60),ex('Tricep Dips',3,'10',60)] },
+      Friday:    { label:'Legs', exercises:[ex('Squat',3,'8-10',90,'Focus on form'),ex('Romanian Deadlift',3,'10',90),ex('Leg Press',3,'12',90),ex('Calf Raise',3,'15',45)] },
+      Saturday:  { label:'Abs & Cardio', exercises:[ex('Crunches',3,'15',45),ex('Plank',3,'30s',45),ex('Bicycle Crunch',3,'15',45),ex('Reverse Crunch',3,'15',45),ex('Brisk Walk / Light Cardio',1,'30 min',0)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Intermediate: {
+      Monday:    { label:'Chest', exercises:[ex('Bench Press',4,'8-10',90),ex('Incline Dumbbell Press',3,'10-12',75),ex('Cable Fly',3,'12-15',60),ex('Dips',3,'10-12',75)] },
+      Tuesday:   { label:'Back', exercises:[ex('Deadlift',4,'5-6',120),ex('Pull-up / Lat Pulldown',3,'8-10',90),ex('Seated Cable Row',3,'10-12',75),ex('T-Bar Row',3,'10',75)] },
+      Wednesday: { label:'Shoulders', exercises:[ex('Overhead Press',4,'8-10',90),ex('Arnold Press',3,'10-12',75),ex('Lateral Raise',3,'12-15',60),ex('Face Pull',3,'15',60),ex('Shrugs',3,'12',60)] },
+      Thursday:  { label:'Arms — Biceps & Triceps', exercises:[ex('Barbell Curl',3,'10-12',60),ex('EZ Bar Curl',3,'10-12',60),ex('Hammer Curl',3,'12',60),ex('Tricep Pushdown',3,'12',60),ex('Skull Crusher',3,'10-12',60)] },
+      Friday:    { label:'Legs', exercises:[ex('Squat',4,'8-10',120),ex('Romanian Deadlift',3,'10',90),ex('Leg Press',3,'12',90),ex('Leg Curl',3,'12',60),ex('Calf Raise',4,'15',45)] },
+      Saturday:  { label:'Abs & Cardio', exercises:[ex('Cable Crunch',3,'15',60),ex('Hanging Leg Raise',3,'12',45),ex('Russian Twist',3,'20',45),ex('Plank',3,'45s',45),ex('HIIT Cardio',1,'20 min',0)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+    Advanced: {
+      Monday:    { label:'Chest', exercises:[ex('Flat Barbell Bench Press',5,'5',120,'Heavy'),ex('Incline Bench Press',4,'8-10',90),ex('Incline Dumbbell Press',3,'10-12',75),ex('Cable Fly',3,'12-15',60),ex('Dips',4,'10-12',75,'Weighted if possible')] },
+      Tuesday:   { label:'Back', exercises:[ex('Deadlift',5,'3-5',180,'Max effort'),ex('Weighted Pull-up',4,'6-8',120),ex('Barbell Row',4,'8',90),ex('Seated Cable Row',3,'10-12',75),ex('Face Pull',3,'15',60)] },
+      Wednesday: { label:'Shoulders', exercises:[ex('Overhead Press',5,'5',120),ex('Arnold Press',4,'8-10',75),ex('Lateral Raise',4,'12-15',60),ex('Rear Delt Fly',4,'15',60),ex('Shrugs',3,'12',60)] },
+      Thursday:  { label:'Arms — Biceps & Triceps', exercises:[ex('Barbell Curl',4,'8-10',75),ex('Incline Dumbbell Curl',3,'10-12',60),ex('Hammer Curl',3,'12',60),ex('Close-Grip Bench',4,'8-10',75),ex('Skull Crusher',3,'10-12',60),ex('Tricep Overhead Extension',3,'12',60)] },
+      Friday:    { label:'Legs', exercises:[ex('Back Squat',5,'5',180,'Heavy'),ex('Romanian Deadlift',4,'8',120),ex('Leg Press',4,'10-12',90),ex('Leg Curl',4,'10-12',75),ex('Hip Thrust',4,'12',75),ex('Calf Raise',5,'15',45)] },
+      Saturday:  { label:'Abs & Cardio', exercises:[ex('Dragon Flag',3,'8',60),ex('Ab Wheel Rollout',4,'10',60),ex('Hanging Leg Raise',4,'12',45),ex('Cable Crunch',4,'15',60),ex('V-Up',3,'15',45),ex('Battle Ropes',1,'20 min',0)] },
+      Sunday:    { label:'Rest', exercises:[] },
+    },
+  },
+};
+
+const EX_NAMES = [
+  'Bench Press','Incline Bench Press','Flat Barbell Bench Press','Dumbbell Press','Incline Dumbbell Press','Cable Fly','Push-up','Incline Push-up','Dips','Tricep Dips',
+  'Deadlift','Romanian Deadlift','Pull-up','Weighted Pull-up','Pull-up / Lat Pulldown','Lat Pulldown','Barbell Row','T-Bar Row','Dumbbell Row','Seated Cable Row','Cable Row',
+  'Overhead Press','Arnold Press','Lateral Raise','Rear Delt Fly','Face Pull','Shrugs',
+  'Squat','Back Squat','Leg Press','Hack Squat','Leg Curl','Leg Extension','Lunge','Bulgarian Split Squat','Hip Thrust','Calf Raise','Seated Calf Raise',
+  'Barbell Curl','EZ Bar Curl','Hammer Curl','Incline Dumbbell Curl',
+  'Tricep Pushdown','Skull Crusher','Close-Grip Bench','Tricep Overhead Extension',
+  'Plank','Hanging Leg Raise','Ab Wheel Rollout','Bicycle Crunch','Mountain Climber',
+  'Crunches','Reverse Crunch','Russian Twist','Cable Crunch','Decline Sit-up',
+  'Toe Touch Crunch','Dragon Flag','Hollow Body Hold','Dead Bug','Side Plank','V-Up','Leg Raise',
+  'Brisk Walk / Light Cardio','HIIT Cardio','Foam Rolling + Stretching',
+  'Jump Rope','Treadmill Run','Cycling','Rowing Machine','Stair Climber',
+  'Burpees','Box Jumps','Sprint Intervals','Battle Ropes'
+];
+
+// ── Init ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('today-label').textContent =
+    new Date().toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+
+  // Default currentDay to today's weekday name
+  const todayName = new Date().toLocaleDateString('en-GB', { weekday:'long' });
+  currentDay = DAYS.includes(todayName) ? todayName : 'Monday';
+
+  renderDayTabs();
+  await loadPlan();
+  await loadLastSessionData(currentDay);
+  renderDay(currentDay);
+});
+
+// ── Day tabs ──────────────────────────────────────────────────
+function renderDayTabs() {
+  const todayName = new Date().toLocaleDateString('en-GB', { weekday:'long' });
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = DAYS.map(day => {
+    const isToday = day === todayName;
+    return `<button class="day-tab${day === currentDay ? ' active' : ''}${isToday ? ' today-tab' : ''}"
+      id="tab-${day}" onclick="switchDay('${day}')">${day.slice(0,3)}${isToday ? ' ·' : ''}</button>`;
+  }).join('');
+}
+
+function switchDay(day) {
+  currentDay = day;
+  DAYS.forEach(d => {
+    const tab = document.getElementById('tab-' + d);
+    if (tab) tab.classList.toggle('active', d === day);
+  });
+  loadLastSessionData(day).then(() => renderDay(day));
+}
+
+// ── Render active day ─────────────────────────────────────────
+function renderDay(day) {
+  const exercises = plan[day] || [];
+  const isRest = exercises.length === 0;
+  const dayLabel = plan[day + '_label'] || '';
+  const view = document.getElementById('day-view');
+
+  // Header
+  let headerHtml = `
+    <div class="day-view-header">
+      <div>
+        <div class="day-view-title">${day}</div>
+        ${dayLabel ? `<div class="day-view-label">${dayLabel}</div>` : ''}
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        ${exercises.length
+          ? `<span class="day-view-badge">${exercises.length} exercise${exercises.length > 1 ? 's' : ''}</span>`
+          : `<span class="day-view-badge" style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.1)">Rest Day</span>`}
+      </div>
+    </div>`;
+
+  // Body
+  let bodyHtml;
+  if (isRest) {
+    bodyHtml = `
+      <div class="rest-placeholder">
+        <div class="rest-icon">😴</div>
+        <div class="rest-text">Rest Day</div>
+        <div style="font-size:.78rem;color:var(--text-muted)">No exercises planned — recovery is part of the process.</div>
+      </div>`;
+  } else {
+    const cards = exercises.map(e => buildExCard(day, e)).join('');
+    bodyHtml = `<div class="ex-grid" id="ex-grid-${day}">${cards}</div>`;
+  }
+
+  // Footer
+  const footerHtml = `
+    <div class="day-add-footer">
+      <button class="btn btn-sm btn-primary-custom" onclick="openModal('${day}')">+ Add Exercise</button>
+    </div>`;
+
+  view.innerHTML = headerHtml + bodyHtml + footerHtml;
+}
+
+function buildExCard(day, e) {
+  const imgUrl = e.image_url || getExImg(e.exercise);
+  const safeUrl = imgUrl.replace(/'/g, "\\'");
+  const safeName = e.exercise.replace(/'/g, "\\'");
+  const safeDay = day.replace(/'/g, "\\'");
+  const safeId  = e.id.replace(/'/g, "\\'");
+
+  const imgHtml = imgUrl
+    ? `<img class="ex-card-img" src="${imgUrl}" alt="${e.exercise}"
+         onmouseenter="showImgPopup(event,'${safeUrl}','${safeName}',this)"
+         onmouseleave="hideImgPopup()"
+         onerror="this.outerHTML='<div class=\\'ex-card-img-placeholder\\'>📷</div>'" />`
+    : `<div class="ex-card-img-placeholder">📷</div>`;
+
+  const muscleBadge = e.muscle
+    ? `<span class="muscle-badge">${e.muscle}</span>`
+    : '';
+
+  const videoUrl = getExVideo(e.exercise);
+  const videoBtn = videoUrl
+    ? `<a href="${videoUrl}" target="_blank" rel="noopener" class="btn-icon" title="Watch video">🎬</a>`
+    : '';
+
+  const notesHtml = e.notes
+    ? `<div class="ex-card-notes" title="${e.notes}">📝 ${e.notes}</div>`
+    : '';
+
+  // Progressive overload: show last session for this exercise
+  const lastSets = lastSessionData[e.exercise];
+  const poHtml = lastSets && lastSets.length
+    ? `<div style="font-size:.68rem;color:#10b981;font-weight:600;margin-top:3px">🏆 Last: ${lastSets.map(s => `${s.weight_kg ? s.weight_kg+'kg×' : ''}${s.reps}`).join(' · ')}</div>`
+    : '';
+
+  const restBtn = e.rest_sec
+    ? `<button class="btn-icon" title="Start rest timer" onclick="startRestTimer(${e.rest_sec},'${safeName}')" style="font-size:.8rem">⏱</button>`
+    : '';
+
+  return `
+    <div class="ex-card">
+      ${imgHtml}
+      <div class="ex-card-body">
+        <div class="ex-card-name" title="${e.exercise}">${e.exercise}</div>
+        <div class="ex-card-meta">
+          ${muscleBadge}
+          <span style="margin-left:${e.muscle ? '6px' : '0'};font-size:.72rem;color:var(--text-muted)">
+            ${e.sets}×${e.reps}${e.rest_sec ? ' · ' + e.rest_sec + 's rest' : ''}
+          </span>
+        </div>
+        ${poHtml}
+        ${notesHtml}
+        <div class="ex-card-actions">
+          ${restBtn}
+          ${videoBtn}
+          <button class="btn-icon" title="Edit" onclick="openModal('${safeDay}','${safeId}')">✏️</button>
+          <button class="btn-icon" title="Delete" onclick="deleteExercise('${safeDay}','${safeId}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ── Image popup ───────────────────────────────────────────────
+function showImgPopup(e, url, name, el) {
+  const popup = document.getElementById('img-popup');
+  document.getElementById('img-popup-img').src = url;
+  document.getElementById('img-popup-name').textContent = name;
+  popup.style.display = 'block';
+  const rect = el.getBoundingClientRect();
+  popup.style.left = (rect.right + 10) + 'px';
+  popup.style.top  = Math.max(10, rect.top - 80) + 'px';
+}
+function hideImgPopup() { document.getElementById('img-popup').style.display = 'none'; }
+
+// ── Load plan from sheet ──────────────────────────────────────
+async function loadPlan() {
+  plan = {};
+  DAYS.forEach(d => plan[d] = []);
+  try {
+    const rows = await readSheet('WORKOUT PLAN');
+    const data = rows[0]?.[0] === 'day' ? rows.slice(1) : rows;
+    data.forEach(r => {
+      const day = r[0]?.trim();
+      if (!day || !DAYS.includes(day)) return;
+      plan[day].push({
+        id:        r[1] + '_' + Math.random(),
+        exercise:  r[1] || '',
+        sets:      parseInt(r[2]) || 3,
+        reps:      r[3] || '10',
+        rest_sec:  parseInt(r[4]) || 60,
+        notes:     r[5] || '',
+        image_url: r[6] || getExImg(r[1]) || '',
+        source:    r[7] || 'manual',
+        muscle:    r[8] || EX_MUSCLE[r[1]] || ''
+      });
+    });
+  } catch (e) { console.warn('Could not load workout plan:', e.message); }
+}
+
+async function savePlanToSheet() {
+  const rows = [];
+  DAYS.forEach(day => {
+    (plan[day] || []).forEach(e => {
+      rows.push([day, e.exercise, e.sets, e.reps, e.rest_sec, e.notes, e.image_url || '', e.source || 'manual', e.muscle || '']);
+    });
+  });
+  try {
+    await writeSheet({ tab: 'WORKOUT PLAN', action: 'replace_sheet', data: rows });
+  } catch (e) { showError('Could not save workout plan: ' + e.message); }
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function openModal(day, rowId = '') {
+  document.getElementById('modal-day').value    = day;
+  document.getElementById('modal-row-id').value = rowId;
+  document.getElementById('modal-title').textContent = rowId ? 'Edit Exercise' : `Add Exercise — ${day}`;
+  const imgPreview = document.getElementById('modal-img-preview');
+
+  if (rowId) {
+    const e = plan[day].find(x => x.id === rowId);
+    if (e) {
+      document.getElementById('modal-name').value    = e.exercise;
+      document.getElementById('modal-sets').value    = e.sets;
+      document.getElementById('modal-reps').value    = e.reps;
+      document.getElementById('modal-rest').value    = e.rest_sec;
+      document.getElementById('modal-notes').value   = e.notes;
+      document.getElementById('modal-muscle').value  = e.muscle || '';
+      document.getElementById('modal-img-url').value = e.image_url || '';
+      previewModalImg(e.image_url || '');
+    }
+  } else {
+    document.getElementById('modal-name').value    = '';
+    document.getElementById('modal-sets').value    = '3';
+    document.getElementById('modal-reps').value    = '10-12';
+    document.getElementById('modal-rest').value    = '60';
+    document.getElementById('modal-notes').value   = '';
+    document.getElementById('modal-muscle').value  = '';
+    document.getElementById('modal-img-url').value = '';
+    imgPreview.style.display = 'none';
+  }
+  renderModalSuggestions('');
+  document.getElementById('ex-modal').classList.add('show');
+  document.getElementById('modal-name').focus();
+}
+
+function previewModalImg(url) {
+  const img = document.getElementById('modal-img-preview');
+  if (url && url.startsWith('http')) {
+    img.src = url;
+    img.crossOrigin = 'anonymous';
+    img.style.display = 'block';
+    img.onerror = () => { img.style.display = 'none'; };
+  } else {
+    img.style.display = 'none';
+  }
+}
+
+function closeModal() { document.getElementById('ex-modal').classList.remove('show'); }
+
+document.getElementById('modal-name').addEventListener('input', function() {
+  renderModalSuggestions(this.value);
+  const name = this.value.trim();
+  const muscleField = document.getElementById('modal-muscle');
+  if (!muscleField.value && EX_MUSCLE[name]) muscleField.value = EX_MUSCLE[name];
+  const imgField = document.getElementById('modal-img-url');
+  if (!imgField.value) {
+    const auto = getExImg(name);
+    if (auto) { imgField.value = auto; previewModalImg(auto); }
+  }
+});
+
+function renderModalSuggestions(q) {
+  const box = document.getElementById('modal-suggestions');
+  const matches = q
+    ? EX_NAMES.filter(n => n.toLowerCase().includes(q.toLowerCase())).slice(0, 8)
+    : EX_NAMES.slice(0, 10);
+  box.innerHTML = matches.map(n =>
+    `<span class="suggest-chip" onclick="document.getElementById('modal-name').value='${n}';renderModalSuggestions('')">${n}</span>`
+  ).join('');
+}
+
+async function saveExercise() {
+  const day   = document.getElementById('modal-day').value;
+  const rowId = document.getElementById('modal-row-id').value;
+  const name  = document.getElementById('modal-name').value.trim();
+  if (!name) { alert('Please enter an exercise name.'); return; }
+
+  const entry = {
+    id:        rowId || (name + '_' + Date.now()),
+    exercise:  name,
+    sets:      parseInt(document.getElementById('modal-sets').value) || 3,
+    reps:      document.getElementById('modal-reps').value || '10',
+    rest_sec:  parseInt(document.getElementById('modal-rest').value) || 60,
+    notes:     document.getElementById('modal-notes').value.trim(),
+    muscle:    document.getElementById('modal-muscle').value || EX_MUSCLE[name] || '',
+    image_url: document.getElementById('modal-img-url').value.trim() || getExImg(name) || '',
+    source:    rowId ? (plan[day].find(e => e.id === rowId)?.source || 'manual') : 'manual'
+  };
+
+  if (rowId) {
+    const idx = plan[day].findIndex(e => e.id === rowId);
+    if (idx >= 0) plan[day][idx] = entry;
+  } else {
+    plan[day].push(entry);
+  }
+  closeModal();
+  renderDay(day);
+  await savePlanToSheet();
+}
+
+async function deleteExercise(day, rowId) {
+  const ok = await customConfirm('Delete this exercise?', 'Delete Exercise');
+  if (!ok) return;
+  plan[day] = plan[day].filter(e => e.id !== rowId);
+  renderDay(day);
+  await savePlanToSheet();
+}
+
+// ── Split wizard ──────────────────────────────────────────────
+let selectedSplit = null;
+let selectedLevel = 'Intermediate';
+
+async function clearWorkoutPlan() {
+  const ok = await customConfirm('This will remove all exercises from every day and delete all logged sessions. Are you sure?', 'Clear Workout Plan');
+  if (!ok) return;
+  DAYS.forEach(d => { plan[d] = []; delete plan[d + '_label']; });
+  try {
+    await writeSheet({ tab: 'WORKOUT PLAN', action: 'replace_sheet', data: [['day','exercise','sets','reps','rest_sec','notes','image_url','source','muscle']] });
+    await writeSheet({ tab: 'Workout Log', action: 'replace_sheet', data: [['date','day','exercise','set_num','weight_kg','reps','notes']] });
+    _workoutLogExists = false; // reset flag since sheet is now empty
+    lastSessionData = {};
+    showSuccess('Workout plan and session log cleared.');
+  } catch(e) { showError('Could not clear plan: ' + e.message); }
+  renderDay(currentDay);
+}
+
+function loadSuggestions() {  selectedSplit = null;
+  selectedLevel = getMacroTargets().gym_level || 'Intermediate';
+  document.querySelectorAll('.split-type-card').forEach(el => el.classList.remove('selected'));
+  document.getElementById('wiz-next-btn').disabled = true;
+  document.getElementById('wiz-step1').style.display = '';
+  document.getElementById('wiz-step2').style.display = 'none';
+  document.getElementById('wiz-step1-indicator').className = 'wizard-step active';
+  document.getElementById('wiz-step2-indicator').className = 'wizard-step';
+  document.getElementById('wiz-divider').className = 'wizard-divider';
+  document.getElementById('split-modal').classList.add('show');
+}
+
+function wizSelectSplit(key) {
+  selectedSplit = key;
+  document.querySelectorAll('.split-type-card').forEach(el => el.classList.remove('selected'));
+  document.getElementById('stc-' + key).classList.add('selected');
+  document.getElementById('wiz-next-btn').disabled = false;
+}
+
+function wizGoStep2() {
+  if (!selectedSplit) return;
+  document.getElementById('wiz-step1-indicator').className = 'wizard-step done';
+  document.getElementById('wiz-step2-indicator').className = 'wizard-step active';
+  document.getElementById('wiz-divider').className = 'wizard-divider done';
+  document.getElementById('wiz-split-title').textContent = SPLITS[selectedSplit].label;
+  document.querySelectorAll('.level-btn').forEach(el => el.classList.remove('selected'));
+  document.getElementById('lvl-' + selectedLevel).classList.add('selected');
+  wizRenderPreview();
+  document.getElementById('wiz-step1').style.display = 'none';
+  document.getElementById('wiz-step2').style.display = '';
+}
+
+function wizGoStep1() {
+  document.getElementById('wiz-step1-indicator').className = 'wizard-step active';
+  document.getElementById('wiz-step2-indicator').className = 'wizard-step';
+  document.getElementById('wiz-divider').className = 'wizard-divider';
+  document.getElementById('wiz-step1').style.display = '';
+  document.getElementById('wiz-step2').style.display = 'none';
+}
+
+function wizSelectLevel(level) {
+  selectedLevel = level;
+  document.querySelectorAll('.level-btn').forEach(el => el.classList.remove('selected'));
+  document.getElementById('lvl-' + level).classList.add('selected');
+  wizRenderPreview();
+}
+
+function wizRenderPreview() {
+  const splitData = SPLITS[selectedSplit];
+  const levelData = splitData[selectedLevel] || splitData['Intermediate'];
+  const container = document.getElementById('wiz-preview');
+  let html = '<table class="preview-table"><thead><tr><th>Day</th><th>Focus</th><th>Exercises</th></tr></thead><tbody>';
+  DAYS.forEach(day => {
+    const dayData = levelData[day] || { label:'Rest', exercises:[] };
+    const isRest = !dayData.exercises || dayData.exercises.length === 0;
+    const muscles = [...new Set((dayData.exercises || []).map(e => e.muscle).filter(Boolean))];
+    const muscleTags = muscles.map(m => `<span class="preview-muscle-tag">${m}</span>`).join('');
+    const exCount = dayData.exercises?.length || 0;
+    html += `<tr>
+      <td style="font-weight:600;white-space:nowrap">${day.slice(0,3)}</td>
+      <td style="white-space:nowrap${isRest ? ';color:var(--text-muted);font-style:italic' : ''}">${dayData.label || 'Rest'}</td>
+      <td>${isRest ? '<span class="preview-rest">Rest</span>' : `<div class="preview-muscle-tags">${muscleTags}</div><div style="font-size:.65rem;color:var(--text-muted);margin-top:2px">${exCount} exercise${exCount!==1?'s':''}</div>`}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+function closeSplitModal() {
+  document.getElementById('split-modal').classList.remove('show');
+}
+
+function selectSplit(key) { wizSelectSplit(key); }
+
+function confirmSplit() {
+  if (!selectedSplit) return;
+  const gymLevel = selectedLevel || getMacroTargets().gym_level || 'Intermediate';
+  const splitData = SPLITS[selectedSplit];
+  const levelData = splitData[gymLevel] || splitData['Intermediate'];
+  const splitLabel = splitData.label;
+
+  closeSplitModal();
+
+  DAYS.forEach(day => {
+    const manual = (plan[day] || []).filter(e => e.source === 'manual');
+    const manualNames = new Set(manual.map(e => e.exercise.toLowerCase()));
+    const dayData = levelData[day] || { label:'', exercises:[] };
+    const suggested = dayData.exercises
+      .filter(e => !manualNames.has(e.exercise.toLowerCase()))
+      .map(e => ({ ...e, id: e.exercise + '_sug_' + Math.random(), source:'suggested' }));
+    plan[day] = [...suggested, ...manual];
+    plan[day + '_label'] = dayData.label || '';
+  });
+
+  renderDayTabs();
+  switchDay(currentDay);
+  savePlanToSheet();
+  showSuccess(`✅ ${splitLabel} (${gymLevel}) loaded. Manual exercises kept.`);
+}
+
+document.getElementById('split-modal').addEventListener('click', function(e) { if (e.target === this) closeSplitModal(); });
+document.getElementById('ex-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+// ── Dark mode ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const isDark = getMacroTargets().dark_mode;
+  const db = document.getElementById('wkt-dark-btn');
+  if (db) db.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+});
+function onWorkoutDarkToggle(btn) {
+  const isDark = toggleDarkMode();
+  btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+}
+
+// ── Rest timer ────────────────────────────────────────────────
+let restInterval = null;
+let restTotal = 0;
+let restRemaining = 0;
+
+function startRestTimer(sec, exName) {
+  clearInterval(restInterval);
+  restTotal = sec || 60;
+  restRemaining = restTotal;
+  const bar = document.getElementById('rest-timer-bar');
+  const countEl = document.getElementById('rest-timer-count');
+  const exEl = document.getElementById('rest-timer-ex');
+  const prog = document.getElementById('rest-timer-prog');
+  bar.classList.add('active');
+  if (exEl) exEl.textContent = exName || 'Rest';
+  if (prog) { prog.max = restTotal; prog.value = restTotal; }
+  function tick() {
+    const m = Math.floor(restRemaining / 60);
+    const s = restRemaining % 60;
+    countEl.textContent = m + ':' + String(s).padStart(2,'0');
+    if (prog) prog.value = restRemaining;
+    if (restRemaining <= 0) {
+      clearInterval(restInterval);
+      countEl.textContent = 'Done!';
+      if (prog) prog.value = 0;
+      setTimeout(stopRestTimer, 1500);
+    }
+    restRemaining--;
+  }
+  tick();
+  restInterval = setInterval(tick, 1000);
+}
+
+function stopRestTimer() {
+  clearInterval(restInterval);
+  document.getElementById('rest-timer-bar').classList.remove('active');
+}
+
+function skipRestTimer() {
+  clearInterval(restInterval);
+  document.getElementById('rest-timer-bar').classList.remove('active');
+}
+
+// ── Progressive overload data ─────────────────────────────────
+let lastSessionData = {}; // { exName: [{ weight_kg, reps, set_num }] }
+let _workoutLogExists = null; // null=unknown, true=exists, false=doesn't exist
+
+async function loadLastSessionData(day) {
+  lastSessionData = {};
+  // Skip if we already know the sheet doesn't exist
+  if (_workoutLogExists === false) return;
+  try {
+    const rows = await readSheet('Workout Log');
+    if (!rows || rows.length === 0) {
+      _workoutLogExists = false; // sheet empty or doesn't exist — don't try again
+      return;
+    }
+    _workoutLogExists = true;
+    const data = rows[0]?.[0] === 'date' ? rows.slice(1) : rows;
+    const dayRows = data.filter(r => String(r[1]).trim() === day);
+    if (!dayRows.length) return;
+    const dates = [...new Set(dayRows.map(r => String(r[0]).trim()))].sort().reverse();
+    const lastDate = dates[0];
+    dayRows.filter(r => String(r[0]).trim() === lastDate).forEach(r => {
+      const ex = String(r[2]).trim();
+      if (!ex) return;
+      if (!lastSessionData[ex]) lastSessionData[ex] = [];
+      lastSessionData[ex].push({ set_num: parseInt(r[3])||1, weight_kg: parseFloat(r[4])||0, reps: r[5]||'' });
+    });
+  } catch(e) {
+    _workoutLogExists = false; // on error, don't retry
+  }
+}
+
+// ── Session logging ───────────────────────────────────────────
+function openLogSession() {
+  const day = currentDay;
+  const exercises = plan[day] || [];
+  document.getElementById('log-session-title').textContent = `📊 Log Session — ${day}`;
+  const body = document.getElementById('log-session-body');
+
+  if (!exercises.length) {
+    body.innerHTML = '<p class="text-muted text-center py-3">No exercises for this day.</p>';
+  } else {
+    body.innerHTML = exercises.map(e => {
+      const prev = lastSessionData[e.exercise];
+      const prevHtml = prev && prev.length
+        ? `<div class="sess-prev">🏆 Last: ${prev.map(s => `${s.weight_kg ? s.weight_kg+'kg × ' : ''}${s.reps}`).join(' | ')}</div>`
+        : '';
+      const sets = parseInt(e.sets) || 3;
+      const setsHtml = Array.from({length: sets}, (_, i) => `
+        <div class="sess-set">
+          <label>S${i+1}</label>
+          <input type="number" class="form-control form-control-sm" placeholder="kg" step="0.5" min="0"
+            id="log-w-${e.id}-${i}" style="width:58px" />
+          <span style="color:var(--text-muted)">×</span>
+          <input type="text" class="form-control form-control-sm" placeholder="reps"
+            id="log-r-${e.id}-${i}" style="width:52px" value="${e.reps}" />
+        </div>`).join('');
+      return `<div class="sess-ex-row" data-exid="${e.id}" data-exname="${e.exercise.replace(/"/g,'&quot;')}" data-sets="${sets}">
+        <div class="sess-ex-name">${e.exercise} <span class="muscle-badge">${e.muscle||''}</span>
+          <button class="btn-icon" style="font-size:.8rem" onclick="startRestTimer(${e.rest_sec||60},'${e.exercise.replace(/'/g,"\\'")}')">⏱ ${e.rest_sec||60}s</button>
+        </div>
+        ${prevHtml}
+        <div class="sess-sets-grid">${setsHtml}</div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('sess-overlay').classList.add('show');
+}
+
+function closeLogSession() {
+  document.getElementById('sess-overlay').classList.remove('show');
+}
+
+async function saveSessionLog() {
+  const day = currentDay;
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const rows = [['date','day','exercise','set_num','weight_kg','reps','notes']];
+  let hasData = false;
+
+  document.querySelectorAll('#log-session-body .sess-ex-row').forEach(row => {
+    const exName = row.dataset.exname;
+    const sets = parseInt(row.dataset.sets) || 3;
+    const exId = row.dataset.exid;
+    for (let i = 0; i < sets; i++) {
+      const wEl = document.getElementById(`log-w-${exId}-${i}`);
+      const rEl = document.getElementById(`log-r-${exId}-${i}`);
+      const weight = wEl?.value?.trim();
+      const reps = rEl?.value?.trim();
+      if (reps) {
+        rows.push([dateStr, day, exName, i+1, weight||'', reps, '']);
+        hasData = true;
+      }
+    }
+  });
+
+  if (!hasData) { showError('No sets logged — enter at least one rep count.'); return; }
+
+  try {
+    await writeSheet({ tab: 'Workout Log', action: 'append', data: rows });
+    showSuccess(`Session logged for ${day} (${dateStr}).`);
+    closeLogSession();
+    _workoutLogExists = true; // sheet now exists
+    await loadLastSessionData(day);
+    renderDay(day);
+  } catch(e) { showError('Could not save session: ' + e.message); }
+}
+
+document.getElementById('sess-overlay').addEventListener('click', function(e) { if (e.target === this) closeLogSession(); });
+</script>
+</body>
+</html>
